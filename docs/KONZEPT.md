@@ -1,4 +1,4 @@
-# TrashCan Drums – Konzept (Stand 24.12.2026, Prototyp 2.7.1)
+# TrashCan Drums – Konzept (Stand 24.12.2026, Prototyp 2.8)
 
 **Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
 
@@ -14,8 +14,8 @@
 
 ## Klang und Bedienung
 - **Schritt antippen:** A laut → A leise → B laut → B leise → aus. A gelb, B türkis, leise nur umrandet.
-- **Feste Töne:** Jede Stufe klingt bei jedem Schlag gleich, nichts wechselt zufällig oder nach Position. Leiter, Wand, Röhren und Chimes haben auf den vier Stufen vier verschiedene Töne, bei den anderen ist „leise“ derselbe Klang in leiser. Umstimmen über den Regler Tonhöhe.
-- **B-Sounds:** Bassfass Rand, Alukiste Kante, Leiter offen, Wand Deckel, Tonne High Rand, Tonne Low gedämpft, Röhren tief, Eimer Seite, Splash gestoppt, Chimes abwärts. Besen: A Fegen, B Klopfen.
+- **Feste Töne:** Jede Stufe klingt bei jedem Schlag gleich, nichts wechselt zufällig oder nach Position. Leiter, Wand, Röhren und Chimes haben auf den vier Stufen vier verschiedene Töne, bei den anderen ist „leise“ eine Ghost Note: derselbe Klang, deutlich leiser und kürzer. So hat jedes Instrument vier Optionen. Umstimmen über den Regler Tonhöhe.
+- **B-Sounds:** Bassfass Rand, Alukiste Kante, Leiter offen, Wand Deckel, Tonne High Rand, Tonne Low gedämpft, Röhren tief, Eimer Seite, Splash gestoppt, Chimes abwärts. Besen: A laut langes Fegen (Swoosh), A leise kurzes „Sch“ auf den Punkt, B laut kräftiger Klopfer mit dem Stockende, B leise derselbe als Ghost Note.
 - **Raster:** 1/8, 1/8T, 1/16 und 1/16T. Ein Rasterwechsel verliert keine Noten, das Raster ist nur die Ansicht. Beim Wechsel läuft der Beat an derselben Stelle im Takt weiter.
 - **Swing:** 0 bis 100 %, nur bei 1/8 und 1/16. 0 % ist gerade, 67 % fühlt sich triolisch an, 100 % punktiert. Bei 1/8T und 1/16T ist Swing ohne Hinweistext gesperrt.
 - **Swag-Rad:** kippt markierte Spuren nach hinten und Gegenspieler nach vorn, bis ±35 ms, links gedreht umgekehrt.

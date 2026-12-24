@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.7.1 (24.12.2026). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.8 (24.12.2026). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -33,7 +33,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 - **Zustand** `S`: `pats[0..3]` (Pattern A–D, je 11 Spuren, im aktuellen Raster), `raw` (dieselben Pattern auf 48 Zeitpunkten je Takt, Grundlage für jeden Rasterwechsel), `pat` (aktives), `inst`, `res` (8, 12, 16 oder 24), `swing` (0..1), `human`, `swag`/`lean`, `fx`, `arr` (Arrangement mit `bars` 1–64, `cells`, `mfx` und `pre` = vorn weggenommene Takte), `view`.
 - **Pattern ändern** nur über `setCell()` oder `setPat()`, sonst laufen `pats` und `raw` auseinander. Raster wechseln über `setRes()`/`toRes()`.
 - **Schrittwerte:** 0 aus, 1 A laut, 2 A leise, 3 B laut, 4 B leise.
-- **Stimmen:** `V[i]` (A) und `VB[i]` (B) sind synthetische Platzhalter. `hit(i,t,v,extra,b)` löst aus. **Hier kommen später die Original-Samples hinein.** Jeder Schlag klingt gleich, das ist dem Nutzer wichtig: Zufall in Stimmen nur über `vr()` (feste Folge je Stimme), nie `Math.random()`. Eigene Töne je Stufe stehen in `TON` (Leiter, Wand, Röhren, Chimes). Humanize ändert nur Zeitpunkt und Lautstärke.
+- **Stimmen:** `V[i]` (A) und `VB[i]` (B) sind synthetische Platzhalter. `hit(i,t,v,extra,w)` löst aus (`w` = Schrittwert 1 bis 4). **Leise Schritte:** Leiter, Wand, Röhren, Chimes haben eigene Töne (`TON`), Besen A leise einen eigenen Klang (`VL`), alle anderen sind Ghost Notes: Eingang `ins[i].inq`, erst hinter der Sättigung auf `GHOSTV` abgesenkt (davor würde sie den Unterschied wegdrücken), Länge mal `GHOSTD`. **Hier kommen später die Original-Samples hinein.** Jeder Schlag klingt gleich, das ist dem Nutzer wichtig: Zufall in Stimmen nur über `vr()` (feste Folge je Stimme), nie `Math.random()`. Eigene Töne je Stufe stehen in `TON` (Leiter, Wand, Röhren, Chimes). Humanize ändert nur Zeitpunkt und Lautstärke.
 - **Klangweg:** Spuren → Zerre → Schrott → Filter → (Echo, Halle) → Presse → Master-Kette → Limiter → weiche Begrenzung. Aufgebaut in `buildGraph()`.
 - **Ablauf:** `sched()` plant 120 ms voraus. `trig()` löst einen Schritt aus und wird von Wiedergabe **und** Export benutzt, Änderungen gelten also für beide.
 - **Arrangement anbauen:** `arrExt('v+'|'v-'|'h+'|'h-')` ergänzt oder entfernt vorn/hinten einen Takt und verschiebt bei laufender Wiedergabe `songBar` und die Anzeige-Warteschlange mit. Listen immer über `arrPad()` auffüllen, nie 16 Takte annehmen. Der Rahmen bleibt fest, die Felder werden schmaler (kein seitliches Schieben, Wunsch des Nutzers); ab 21 Takten nur noch jede vierte Zahl, ab 37 keine Buchstaben.

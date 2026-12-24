@@ -529,28 +529,26 @@ document.addEventListener('click',e=>{const b=e.target.closest('.vtabs [data-vie
 const ROWS_PAT=4,hasPat=k=>S.pats[k].some(r=>r.some(v=>v>0));
 const SWT=['','High→Low','Low→High'],SWI=d=>`<svg viewBox="0 0 24 16" aria-hidden="true"><path d="${d===1?'M2 2L22 14H2Z':'M2 14L22 2V14Z'}"/></svg>`;
 const BMAX=64;
-function renderArr(){const A=S.arr,N=A.bars,w=$('#awrap'),av=w.querySelector('.aview'),sx=av?av.scrollLeft:0;
+function renderArr(){const A=S.arr,N=A.bars,w=$('#awrap');
  const rows=`26px repeat(4,34px) 26px repeat(${LANES.length},40px)`;w.style.setProperty('--rows',rows);
  const lab=`<div class="alabs"><span></span>${[0,1,2,3].map(k=>`<div class="alab"><button class="rn${hasPat(k)?' has':''}" data-edit="${k}" title="Pattern ${'ABCD'[k]} im Step Sequencer bearbeiten">Pattern ${'ABCD'[k]}<i>${hasPat(k)?'●':'leer'}</i></button></div>`).join('')}
   <span class="sep">MASTER-KETTE</span>${LANES.map(L=>`<div class="lanelab"><button class="rn" data-lane="${L.k}" title="${L.n}: alle Takte an/aus">${L.n}</button>${L.k==='sweep'?`<div class="swsel" role="radiogroup" aria-label="Richtung der Filterfahrt">${[1,2].map(d=>`<button role="radio" data-sw="${d}" aria-checked="${A.mfx.sweep.dir===d}" title="${d===1?'Hochpass startet bei 10 kHz und macht in einem Takt ganz auf':'Hochpass dreht in einem Takt bis 10 kHz zu'}">${SWI(d)}${SWT[d]}</button>`).join('')}</div>`:''}${L.kn.map(q=>knob(`m.${L.k}.${q[0]}`,q[1],q[2],q[3],q[4],q[5],q[6],1,1)).join('')}</div>`).join('')}</div>`;
  const head=Array.from({length:N},(_,c)=>`<span class="an${c%4===0?' q':''}${c&&c%4===0?' bs':''}">${c+1}</span>`).join('');
  const pr=[0,1,2,3].map(k=>Array.from({length:N},(_,c)=>`<button class="acell${Math.floor(c/4)%2?' alt':''}${c&&c%4===0?' bs':''}${A.cells[c]===k?' on':''}" data-r="p${k}" data-bar="${c}" aria-label="Takt ${c+1}: Pattern ${'ABCD'[k]}" aria-pressed="${A.cells[c]===k}">${'ABCD'[k]}</button>`).join('')).join('');
  const lr=LANES.map(L=>Array.from({length:N},(_,c)=>`<button class="acell lane${Math.floor(c/4)%2?' alt':''}${c&&c%4===0?' bs':''}${A.mfx[L.k].on[c]?' on':''}${A.cells[c]<0?' dim':''}" data-r="${L.k}" data-bar="${c}" aria-label="Takt ${c+1}: ${L.n}${L.k==='sweep'?' '+SWT[A.mfx.sweep.on[c]]:''}" aria-pressed="${!!A.mfx[L.k].on[c]}">${L.k==='sweep'?(A.mfx.sweep.on[c]?SWI(A.mfx.sweep.on[c]):''):L.n[0]}</button>`).join('')).join('');
- const end=(e,t)=>`<div class="aend"><button class="btn aplus" data-ext="${e}+" title="Takt ${t} anbauen" aria-label="Takt ${t} anbauen"${N>=BMAX?' disabled':''}><b>+</b><i>${e==='v'?'Intro':'Outro'}</i></button><button class="btn aminus" data-ext="${e}-" title="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen (+ holt ihn zurück)" aria-label="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen"${N<=1?' disabled':''}><b>−</b></button></div>`;
- w.innerHTML=lab+end('v','vorn')+`<div class="aview"><div class="adisp" style="--bars:${N}">${head}${pr}<span class="sep"><em>AUTOMATION · AN/AUS PRO TAKT</em></span>${lr}</div></div>`+end('h','hinten');w.querySelector('.aview').scrollLeft=sx;$('#barN').textContent=N;
+ const end=(e,t)=>`<div class="aend"><button class="btn aplus" data-ext="${e}+" title="Takt ${t} anbauen" aria-label="Takt ${t} anbauen"${N>=BMAX?' disabled':''}><b>+</b></button><button class="btn aminus" data-ext="${e}-" title="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen (+ holt ihn zurück)" aria-label="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen"${N<=1?' disabled':''}><b>−</b></button></div>`;
+ w.innerHTML=lab+end('v','vorn')+`<div class="aview"><div class="adisp${N>20?' aeng':''}${N>36?' afein':''}" style="--bars:${N}">${head}${pr}<span class="sep"><em>AUTOMATION · AN/AUS PRO TAKT</em></span>${lr}</div></div>`+end('h','hinten');$('#barN').textContent=N;
  $$('#awrap .knob').forEach(renderKnob);
  $$('#barSeg button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.bars===N));
  if(playing&&songBar>=0)setBarHead(songBar);}
-/* Laufanzeige: das Raster blättert mit, solange der laufende Takt im Bild ist (wer woanders hinschiebt, bleibt dort) */
-function setBarHead(b){const v=$('#awrap .aview'),see=c=>c&&c.offsetLeft>=v.scrollLeft-2&&c.offsetLeft+c.offsetWidth<=v.scrollLeft+v.clientWidth+2,old=$('#awrap .acell.head'),fol=!old||see(old);
- $$('#awrap .acell.head').forEach(c=>c.classList.remove('head'));if(b<0)return;const cs=$$(`#awrap .acell[data-bar="${b}"]`);cs.forEach(c=>c.classList.add('head'));if(playing&&fol&&!ads.size&&cs[0]&&!see(cs[0]))v.scrollLeft=cs[0].offsetLeft-14;}
+function setBarHead(b){$$('#awrap .acell.head').forEach(c=>c.classList.remove('head'));if(b>=0)$$(`#awrap .acell[data-bar="${b}"]`).forEach(c=>c.classList.add('head'));}
 /* Takte vorn oder hinten anbauen und wegnehmen. Weggenommene Takte merkt sich A.pre (vorn) bzw. das Ende der Listen (hinten), + holt sie zurück */
 const arrPad=()=>{const A=S.arr;while(A.cells.length<A.bars)A.cells.push(-1);Object.values(A.mfx).forEach(m=>{while(m.on.length<A.bars)m.on.push(0);});};
 function arrExt(x){const A=S.arr,M=Object.entries(A.mfx),add=x[1]==='+';if(add?A.bars>=BMAX:A.bars<=1)return;
  const mv=d=>{if(songBar>=0){songBar+=d;if(songBar<0)setBarHead(-1);}uiQ=uiQ.filter(e=>!('bar'in e)||(e.bar+=d)>=0);};
  if(x[0]==='v'){if(add){const o=A.pre.pop();A.cells.unshift(o?o.c:-1);M.forEach(([k,m])=>m.on.unshift(o?o.m[k]:0));mv(1);}
   else{const o={c:A.cells.shift(),m:{}};M.forEach(([k,m])=>o.m[k]=m.on.shift());A.pre.push(o);mv(-1);}}
- A.bars+=add?1:-1;arrPad();if(songBar>=A.bars)songBar=-1;renderArr();const v=$('#awrap .aview');v.scrollLeft=x[0]==='v'?0:v.scrollWidth;const b=$(`#awrap [data-ext="${x}"]`);if(b)b.focus({preventScroll:true});}
+ A.bars+=add?1:-1;arrPad();if(songBar>=A.bars)songBar=-1;renderArr();const b=$(`#awrap [data-ext="${x}"]`);if(b)b.focus({preventScroll:true});}
 const arrIs=(r,b)=>{const A=S.arr;return r[0]==='p'?A.cells[b]===+r[1]:r==='sweep'?A.mfx.sweep.on[b]===A.mfx.sweep.dir:!!A.mfx[r].on[b];};
 function arrSet(r,c,val){const A=S.arr;if(r[0]==='p'){const k=+r[1];A.cells[c]=val?k:(A.cells[c]===k?-1:A.cells[c]);}else A.mfx[r].on[c]=val?(r==='sweep'?A.mfx.sweep.dir:1):0;}
 function arrRender1(){renderArr();}

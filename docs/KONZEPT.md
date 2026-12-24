@@ -1,4 +1,4 @@
-# TrashCan Drums – Konzept (Stand 24.12.2026, Prototyp 2.6)
+# TrashCan Drums – Konzept (Stand 24.12.2026, Prototyp 2.6.1)
 
 **Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
 
@@ -23,7 +23,7 @@
 - **Export:** „Arrangement bouncen“ als MP3 (320 kbit/s) oder WAV, ausklingend oder als nahtloser Loop. Für Loops WAV nehmen.
 
 ## Schrottpresse (Demo, alle 10 Minuten)
-Drei Signaltöne, rotes Licht, das Bild friert ein. Der ganze Bildschirm samt Hintergrund wird als Blech von Backen, Rammen und einer HotSpot-Platte zum Klotz gepresst, drumherum schwarzes Nichts. Beim ersten Pressengeräusch läuft der zuletzt offene Loop noch rund acht Sekunden kaputt mit (halb so laut, verzerrt, ausblendend). Der Helm landet auf dem Klotz. Alles ist weg, beim Neu-Öffnen wird der Klotz weggeschnippt. Bewusst langsam, nicht gehetzt. Später auch in der App Drumlabland.
+Drei Signaltöne, rotes Licht, das Bild friert ein. Der ganze Bildschirm samt Hintergrund wird als Blech von Backen, Rammen und einer HotSpot-Platte zum Klotz gepresst, drumherum schwarzes Nichts. Beim ersten Pressengeräusch läuft der zuletzt offene Loop noch rund acht Sekunden kaputt mit (leise im Hintergrund, eher spürbar als hörbar, verzerrt, ausblendend). Der Helm landet auf dem Klotz. Alles ist weg, beim Neu-Öffnen wird der Klotz weggeschnippt. Bewusst langsam, nicht gehetzt. Später auch in der App Drumlabland.
 
 ## Look
 - **Grund:** Riffelblech, 38° gedreht, steht im Betrieb fest. Nie Grau durchscheinen lassen.

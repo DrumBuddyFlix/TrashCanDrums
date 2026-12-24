@@ -438,12 +438,12 @@ function pop(){if(!audio())return;const t=ac.currentTime;osc(fx,t,'sine',60,.8,.
 function beep(){if(!audio())return;const t=ac.currentTime,g=ac.createGain(),f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1.1,t+.02);g.gain.setValueAtTime(1.1,t+.44);g.gain.exponentialRampToValueAtTime(.0001,t+.56);f.connect(g).connect(fx);for(const k of[440,443,660]){const o=ac.createOscillator();o.type='square';o.frequency.value=k;o.connect(f);o.start(t);o.stop(t+.6);}}
 function knock(v=1){if(!audio())return;const t=ac.currentTime;osc(fx,t,'sine',310,.7*v,.09,150,.06);noise(fx,t,.6*v,.03,'bandpass',900,1.6);metal(fx,t,620,[1,1.7,2.6],.05*v,.22);}
 const SND={siren,hydr,clang,crunch,creak,cracks,slam,thud,flick,ping,pop,beep,knock,ghost:ghostStart};
-/* Kaputter Nachhall in der Presse: der zuletzt offene Loop (Pattern oder Arrangement) läuft noch ein paar Sekunden mit, halb so laut, verzerrt, mit Aussetzern, immer langsamer und tiefer */
+/* Kaputter Nachhall in der Presse: der zuletzt offene Loop (Pattern oder Arrangement) läuft noch ein paar Sekunden mit, leise im Hintergrund, verzerrt, mit Aussetzern, immer langsamer und tiefer */
 let ghost=null;const GHOST_S=8;
 function ghostStart(){if(!audio()||ghost)return;const arr=S.view==='arr',A=S.arr,pats=arr?A.cells.slice(0,A.bars).map(k=>k<0?null:S.pats[k]):[S.pat];if(!pats.some(p=>p&&p.some(r=>r.some(v=>v>0))))return;
  const lo=ac.createBiquadFilter(),hi=ac.createBiquadFilter(),pre=ac.createGain(),sh=ac.createWaveShaper(),out=ac.createGain(),t0=ac.currentTime+.08,N=2048,c=new Float32Array(N);
  hi.type='highpass';hi.frequency.value=170;lo.type='lowpass';lo.frequency.value=2600;pre.gain.value=2.6;for(let i=0;i<N;i++){const x=(i*2+1)/N-1,y=Math.tanh(x*7);c[i]=Math.round(y*7)/7;}sh.curve=c;
- out.gain.setValueAtTime(.0001,ac.currentTime);out.gain.linearRampToValueAtTime(.3,t0+.12);out.gain.setValueAtTime(.3,t0+3.2);out.gain.linearRampToValueAtTime(0,t0+GHOST_S);
+ out.gain.setValueAtTime(.0001,ac.currentTime);out.gain.linearRampToValueAtTime(.15,t0+.12);out.gain.setValueAtTime(.15,t0+3.2);out.gain.linearRampToValueAtTime(0,t0+GHOST_S);
  master.disconnect();master.connect(hi).connect(lo).connect(pre).connect(sh).connect(out).connect(ac.destination);
  const g=ghost={out,timer:0,next:t0,step:0,bar:0,gap:0},M=S.res;if(arr)mAuto(0,t0);
  const tick=()=>{while(g.next<ac.currentTime+.35){const u=(g.next-t0)/GHOST_S;if(u>=1){clearInterval(g.timer);setTimeout(()=>{if(ghost===g)ghostStop();},700);return;}

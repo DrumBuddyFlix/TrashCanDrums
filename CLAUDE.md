@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.6 (24.12.2026). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.6.1 (24.12.2026). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -36,7 +36,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 - **Stimmen:** `V[i]` (A) und `VB[i]` (B) sind synthetische Platzhalter. `hit(i,t,v,extra,b)` löst aus. **Hier kommen später die Original-Samples hinein.** Jeder Schlag klingt gleich, das ist dem Nutzer wichtig: Zufall in Stimmen nur über `vr()` (feste Folge je Stimme), nie `Math.random()`. Eigene Töne je Stufe stehen in `TON` (Leiter, Wand, Röhren, Chimes). Humanize ändert nur Zeitpunkt und Lautstärke.
 - **Klangweg:** Spuren → Zerre → Schrott → Filter → (Echo, Halle) → Presse → Master-Kette → Limiter → weiche Begrenzung. Aufgebaut in `buildGraph()`.
 - **Ablauf:** `sched()` plant 120 ms voraus. `trig()` löst einen Schritt aus und wird von Wiedergabe **und** Export benutzt, Änderungen gelten also für beide.
-- **Kaputter Loop in der Presse:** `ghostStart()` spielt den zuletzt offenen Loop (Pattern oder Arrangement) 8 s lang halb so laut, verzerrt, mit Aussetzern, langsamer und tiefer werdend. Danach stellt `rebuildGraph()` den normalen Klangweg wieder her.
+- **Kaputter Loop in der Presse:** `ghostStart()` spielt den zuletzt offenen Loop (Pattern oder Arrangement) 8 s lang leise im Hintergrund (Pegel `.15`), verzerrt, mit Aussetzern, langsamer und tiefer werdend. Danach stellt `rebuildGraph()` den normalen Klangweg wieder her.
 - **Export:** `exRender()` tauscht die globalen Audio-Variablen kurz gegen einen OfflineAudioContext und stellt sie danach wieder her. Das muss synchron bleiben.
 
 ## Stolperfallen (alle schon passiert)

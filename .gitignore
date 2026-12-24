@@ -1,0 +1,10 @@
+node_modules/
+tools/render/out/
+tools/sim/crush
+tools/sim/crush.raw
+__pycache__/
+.DS_Store
+tests/*.png
+
+# Originalfotos: werden von der App nicht gebraucht, nicht hochladen
+tools/originale/

@@ -1,0 +1,131 @@
+<!doctype html><meta charset="utf-8"><title>Oberflächen rendern</title>
+<style>body{background:#2a2724;color:#ddd;font:14px sans-serif}canvas{display:block;margin:8px 0;max-width:100%}</style>
+<!-- Rendert Rostblech, Rahmen, Tasten, Knopf, Signalleuchte und Platine als Höhenrelief mit Licht von oben links (WebGL 2).
+     await gen('plate') zeigt ein Teil, await save('plate') schreibt es über server.rb nach assets/. -->
+<script id="common" type="x">#version 300 es
+precision highp float;precision highp int;out vec4 O;uniform vec2 R;uniform float K;uniform int V;uniform sampler2D T;
+struct Mat{vec3 a;float r,m;vec3 e;float al,coat;};
+float h2(ivec2 p,int s){uvec3 q=uvec3(p.x,p.y,s)*uvec3(1597334677u,3812015801u,2798796415u);uint n=(q.x^q.y^q.z)*1597334677u;n^=n>>15;n*=2246822519u;n^=n>>13;return float(n)/4294967295.;}
+ivec2 wr(ivec2 p,ivec2 per){return ivec2((p.x%per.x+per.x)%per.x,(p.y%per.y+per.y)%per.y);}
+float gn(vec2 p,ivec2 per,int s){vec2 f=fract(p);ivec2 i=ivec2(floor(p));vec2 u=f*f*f*(f*(f*6.-15.)+10.);float v[4];for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1);float a=h2(wr(i+o,per),s)*6.2831853;v[k]=dot(vec2(cos(a),sin(a)),f-vec2(o));}return mix(mix(v[0],v[1],u.x),mix(v[2],v[3],u.x),u.y)*1.5;}
+float fb(vec2 p,ivec2 per,int s,int o,float g){float a=1.,t=0.,n=0.;for(int i=0;i<o;i++){t+=a*gn(p,per,s+i);n+=a;a*=g;p*=2.;per*=2;}return t/n*1.6;}
+/* Zellmuster: x = Abstand zum nächsten Punkt, y = Zufallszahl der Zelle */
+vec2 wo(vec2 p,ivec2 per,int s){ivec2 i=ivec2(floor(p));vec2 f=fract(p);float d=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 c=wr(i+ivec2(x,y),per);vec2 q=vec2(x,y)+vec2(h2(c,s),h2(c,s+1))-f;float l=length(q);if(l<d){d=l;id=h2(c,s+2);}}return vec2(d,id);}
+float ss(float a,float b,float x){return smoothstep(a,b,x);}
+float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float seg(vec2 p,vec2 a,vec2 b,out float t){vec2 d=b-a;t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}
+/* Rostfarbe aus zwei Rauschwerten */
+vec3 rust(float a,float b){vec3 c=mix(vec3(.062,.021,.010),vec3(.25,.078,.022),ss(-.5,.25,a));c=mix(c,vec3(.50,.185,.048),ss(.05,.6,a));return mix(c,vec3(.56,.31,.13),ss(.25,.75,b)*.75);}
+</script>
+<script id="shade" type="x">
+vec3 env(vec3 r){/* Werkhalle: großes Fenster oben links, kühles Gegenlicht rechts, dunkler Boden */
+ float up=-r.y*.75-r.x*.45;vec3 c=mix(vec3(.05,.045,.04),vec3(.42,.40,.37),ss(-.5,.9,up+r.z*.35));c+=vec3(1.9,1.75,1.5)*ss(.42,.72,up)*ss(.05,.45,r.z);c+=vec3(.25,.33,.42)*ss(.55,.9,r.x*.8+r.y*.3);return c;}
+vec4 px(vec2 p){float h=H(p),e=E();vec3 n=normalize(vec3(H(p-vec2(e,0))-H(p+vec2(e,0)),H(p-vec2(0,e))-H(p+vec2(0,e)),2.*e));Mat m;m.e=vec3(0);m.al=1.;m.coat=0.;M(p,h,n,m);if(m.al<=0.)return vec4(0);
+ vec3 L=normalize(vec3(-.52,-.68,.80));float len=length(L.xy),sl=L.z/len,sh=0.,ao=0.;vec2 ld=L.xy/len;float mx=RAD();
+ for(int i=1;i<=22;i++){float t=mx*pow(float(i)/22.,1.6);sh=max(sh,(H(p+ld*t)-h-t*sl)/(.35*t+.6));}sh=1.-clamp(sh*1.4,0.,1.);
+ for(int i=0;i<14;i++){float a=float(i)*2.39996,t=mx*.55*sqrt((float(i)+.5)/14.);ao+=clamp((H(p+vec2(cos(a),sin(a))*t)-h)/t,0.,1.4);}ao=1./(1.+ao/14.*3.2);
+ vec3 Vv=vec3(0,0,1),hv=normalize(L+Vv);float nl=max(dot(n,L),0.),nv=max(n.z,.05),nh=max(dot(n,hv),0.),a=max(m.r*m.r,.012),a2=a*a,d=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.));vec3 F0=mix(vec3(.04),m.a,m.m),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-m.r);float k=a*.5,g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);
+ vec3 r=reflect(-Vv,n),c=m.a*(1.-m.m)*(nl*sh*vec3(1.,.95,.86)*.95+ao*mix(vec3(.17,.16,.15),vec3(.38,.38,.39),.5-.5*n.y))+min(d*g*nl*sh,9.)*F*vec3(2.1,2.,1.8)*.8;
+ c+=mix(env(r),vec3(.36,.345,.32)*(.7-.35*n.y-.2*n.x),ss(.15,.75,m.r))*F*ao*(.55+.45*sh);
+ c+=m.coat*(env(r)*(.045+.9*pow(1.-nv,5.))*ao+min(pow(nh,420.)*6.,4.)*sh);c+=m.e;
+ return vec4(c,m.al);}
+void main(){vec2 p=vec2(gl_FragCoord.x,R.y*K-gl_FragCoord.y)/K;vec4 c=px(p);vec3 x=c.rgb*1.12;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)*.4+min(x,1.)*.6;x=pow(clamp(x,0.,1.),vec3(1./2.2));O=vec4(x*c.a,c.a);}
+</script>
+<script id="plate" type="x">
+/* Altes Stahlblech: Zunderhaut platzt ab, darunter Rost mit Narben, Laufspuren und Kratzer. Kachelbar */
+float E(){return .6;}float RAD(){return 13.;}
+vec2 U(vec2 p){return p/R*vec2(8,4);}
+float skin(vec2 u){float a=fb(u*1.,ivec2(8,4),11,7,.56)+.35*fb(u*vec2(3,1),ivec2(24,4),41,4,.5);return a+.10;}
+float scr(vec2 u){float s=0.;for(int k=0;k<3;k++){vec2 q=k==0?vec2(u.x+u.y,u.y*7.-u.x*0.):k==1?vec2(u.x*1.-u.y,u.y*9.+u.x):vec2(u.x,u.y*11.+u.x*2.);ivec2 per=k==0?ivec2(4,28):k==1?ivec2(4,44):ivec2(8,60);per=ivec2(8,4)*ivec2(1,k==0?7:k==1?11:15);float w=gn(q,ivec2(4),70+k);s=max(s,(1.-ss(.0,.018,abs(gn(q*vec2(1,1),ivec2(4),60+k))))*ss(.32,.5,w));}return s;}
+float H(vec2 p){vec2 u=U(p);float a=skin(u),s=ss(.02,.075,a),s2=ss(.30,.335,a);vec2 w=wo(u*8.,ivec2(64,32),5),w2=wo(u*19.,ivec2(152,76),8);
+ float h=s*2.6+s2*1.3+fb(u*4.,ivec2(32,16),21,5,.6)*2.2;h-=(1.-s*.75)*(1.-ss(.08,.42,w.x))*2.4*step(.45,w.y);h-=(1.-ss(.1,.5,w2.x))*1.1*step(.62,w2.y)*(1.-.6*s);h+=fb(u*20.,ivec2(160,80),31,3,.7)*(.9-.55*s);h+=fb(u*.75*vec2(4./3.,4./3.),ivec2(8,4),91,2,.5)*5.;return h;}
+void M(vec2 p,float h,vec3 n,inout Mat m){vec2 u=U(p);float a=skin(u),s=ss(.02,.075,a),b=fb(u*3.,ivec2(24,12),51,6,.62),c=fb(u*7.,ivec2(56,28),57,5,.65),st=fb(vec2(u.x*9.,u.y*.5),ivec2(72,2),81,4,.6);
+ vec3 r=rust(b+.04+.30*st,c+.10*st)*vec3(.92,.93,1.05);vec3 zun=mix(vec3(.135,.108,.090),vec3(.27,.215,.175),ss(-.4,.6,c+.5*st));zun=mix(zun,rust(b,c),ss(.12,.62,b*.8+.5*st)*.72);
+ float rim=ss(-.10,.0,a)*(1.-ss(.0,.05,a));m.a=mix(r*mix(1.,.55,rim),zun,s);m.r=mix(.93,.52+.25*ss(-.3,.4,b),s);m.m=s*.62*(1.-ss(.1,.6,b));float ed=ss(.045,.075,a)*(1.-ss(.085,.13,a));m.a=mix(m.a,vec3(.52,.45,.38),ed*.55*ss(-.1,.5,c+.2));m.a*=1.12;}
+</script>
+<script id="frame" type="x">
+/* Winkelstahl-Rahmen, 41 px breit, Seiten kachelbar, Schweißnaht in den Ecken */
+float E(){return .55;}float RAD(){return 16.;}
+float B(vec2 p){vec2 q=min(p,R-p);return min(q.x,q.y);}
+vec2 U(vec2 p){vec2 q=(p-41.)/(R-82.);return q*vec2(16,5);}
+float rs(vec2 u){return fb(u,ivec2(16,5),13,6,.58)-.03;}
+float weld(vec2 p){vec2 q=min(p,R-p);float d=abs(q.x-q.y)*.707,t=(q.x+q.y)*.707;return d<5.5&&max(q.x,q.y)<43.?sqrt(max(0.,1.-d*d/30.))*(2.6+1.1*cos((t-d*d*.10)*1.35)):0.;}
+float H(vec2 p){float b=B(p);if(b<0.)return 0.;vec2 u=U(p);float h=7.*ss(0.,6.,b)-1.2*ss(5.,8.,b)-0.*b;h-=2.2*(ss(27.,30.,b));h+=3.*ss(32.,36.,b)-9.*ss(37.5,41.,b);float r=rs(u),c=ss(.10,.17,r);h-=c*1.1;h+=fb(u*2.,ivec2(32,10),29,3,.5)*1.3;h+=fb(u*6.,ivec2(96,30),23,4,.65)*(.16+2.*c);h+=fb(u*22.,ivec2(352,110),33,2,.6)*(.03+.8*c);vec2 w=wo(u*4.,ivec2(64,20),3);h-=(1.-ss(.05,.28,w.x))*1.6*step(.88,w.y);return h+weld(p);}
+void M(vec2 p,float h,vec3 n,inout Mat m){float b=B(p);m.al=ss(42.,40.6,b);vec2 u=U(p);float r=rs(u),c=ss(.08,.18,r),x=fb(u*3.,ivec2(48,15),43,5,.6),y=fb(u*8.,ivec2(128,40),47,4,.6);bool ho=min(p.y,R.y-p.y)<min(p.x,R.x-p.x);float br=ho?gn(vec2(u.x*6.,p.y*1.3),ivec2(96,4096),77):gn(vec2(p.x*1.3,u.y*6.),ivec2(4096,30),77);
+ vec3 st=vec3(.60,.565,.51)*(1.+.30*br)*mix(.62,1.,ss(-.5,.2,x));m.a=mix(st,rust(x+.12,y),c);m.m=mix(1.,.05,c);m.r=mix(.30+.12*br+.10*ss(-.2,.5,y),.93,c);float w=weld(p);if(w>.6){m.a=mix(vec3(.30,.27,.27),vec3(.22,.20,.30),.5+.5*sin(p.x*.4+p.y*.5));m.m=1.;m.r=.38;m.a=mix(m.a,rust(x,y),ss(.0,.4,r)*.6);}float ed=ss(4.,6.,b)*(1.-ss(7.,9.,b));m.a=mix(m.a,vec3(.75,.71,.65),ed*.6*(1.-c));m.r=mix(m.r,.25,ed*.6*(1.-c));}
+</script>
+<script id="cap" type="x">
+/* Tastenkappe 160x96: V=0 normal, 1 gedrückt, 2 gelb. Lackierter Stahl, an den Kanten blank gescheuert */
+float E(){return .5;}float RAD(){return 15.;}
+float D(vec2 p){return box(p-R*.5,vec2(74,42),11.);}
+float H(vec2 p){float d=D(p),t=V==1?4.:10.;if(box(p-R*.5,vec2(79.5,47.5),14.)>0.)return 3.;if(d>0.)return -6.;float h=t*ss(0.,-6.5,d);h-=1.9*ss(-10.,-14.,d);h+=.5*fb(p/14.,ivec2(512),7,3,.5)*.5;h+=fb(p/2.6,ivec2(512),9,2,.6)*.16;return h;}
+void M(vec2 p,float h,vec3 n,inout Mat m){float d=D(p),o=box(p-R*.5,vec2(79.5,47.5),14.);m.al=ss(.6,-.6,o);float w=fb(p/9.,ivec2(512),17,5,.62),w2=fb(p/3.,ivec2(512),27,3,.6);if(d>0.){m.a=vec3(.008);m.m=0.;m.r=.8;return;}
+ vec3 c=V==2?vec3(.93,.60,.012):V==1?vec3(.022,.021,.021):vec3(.050,.049,.049);float ed=ss(-9.5,-5.,d)*(1.-ss(-3.,-.5,d)),wo=ss(.10,.34,w*.8+ed*.5-(V==2?.24:.16));if(V==1)wo*=.4;m.a=c*(1.+.3*w2*.5);m.r=V==2?.34:.44+.12*w2;m.m=V==2?0.:.35;m.coat=V==2?.55:.25;wo*=ss(-13.5,-9.,d);
+ vec3 bl=mix(vec3(.60,.56,.51),rust(w2+.1,w),ss(.12,.5,w2)*.8);if(V==2)bl=mix(vec3(.16,.11,.05),bl,.45);m.a=mix(m.a,bl,wo);m.m=mix(m.m,.9,wo);m.r=mix(m.r,.4,wo);m.coat*=1.-wo;if(V==2)m.e=vec3(.16,.10,0.)*(1.-wo);}
+</script>
+<script id="knob" type="x">
+/* Drehknopf: gerändelter Stahlkranz, gelbe Kappe mit Abrieb */
+float E(){return .4;}float RAD(){return 18.;}
+float H(vec2 p){vec2 q=(p-R*.5)/(R.x*.5);float r=length(q),a=atan(q.y,q.x);if(r>.985)return 0.;float h=0.;if(r>.70){float k=.5+.5*cos(a*40.);k=ss(.15,.75,k);h=mix(11.,2.,ss(.80,.985,r))+2.6*k*ss(.74,.80,r)*(1.-ss(.95,.985,r));h=mix(h,6.,1.-ss(.70,.73,r));}else{h=20.*ss(.70,.62,r)+6.;h-=5.*(1.-ss(.0,.58,r));}
+ return h+fb(p/9.,ivec2(256),5,3,.5)*.25;}
+void M(vec2 p,float h,vec3 n,inout Mat m){vec2 q=(p-R*.5)/(R.x*.5);float r=length(q),w=fb(p/11.,ivec2(256),15,5,.62),w2=fb(p/3.5,ivec2(256),25,3,.6);m.al=ss(1.,.97,r);if(r>.71){float a=atan(q.y,q.x),k=ss(.3,.8,.5+.5*cos(a*40.));m.a=mix(vec3(.05,.047,.043),vec3(.36,.33,.29),k*.8);m.a=mix(m.a,rust(w2,w),ss(.18,.5,w)*.7);m.m=.85;m.r=.4;}
+ else{float ed=ss(.55,.63,r)*(1.-ss(.66,.70,r)),c=ss(.34,.50,w*.8+ed*.42);m.a=vec3(.93,.62,.008)*(1.+.12*w2);m.a=mix(m.a,vec3(.60,.33,.01),ss(.0,.5,w)*.5);m.a=mix(m.a,mix(vec3(.5,.46,.42),rust(w2,w),.5+.5*ss(-.1,.2,w2)),c);m.m=c*.6;m.r=mix(.30,.55,c);m.coat=.7*(1.-c);}}
+</script>
+<script id="play" type="x">
+/* Signalleuchte mit eingegossenem Zeichen. V=0 aus mit Dreieck, V=1 an mit Quadrat, V=2 an mit Dreieck (App-Symbol) */
+float E(){return .5;}float RAD(){return 34.;}
+vec2 Q(vec2 p){return (p-R*.5)/(R.x*.5)*1.03;}
+float tri(vec2 q){q-=vec2(-.03,0.);const float k=1.7320508;q=vec2(q.y,q.x);float r=.245;q.x=abs(q.x)-r;q.y=q.y+r/k;if(q.x+k*q.y>0.)q=vec2(q.x-k*q.y,-k*q.x-q.y)/2.;q.x-=clamp(q.x,-2.*r,0.);return -length(q)*sign(q.y)-.055;}
+float G(vec2 q){return V!=1?tri(q):box(q,vec2(.225),.055);}
+float bolt(vec2 q,out float dd){float a=atan(q.y,q.x),s=6.2831853/6.;a=mod(a,s)-s*.5;float r=length(q);vec2 b=vec2(cos(a),sin(a))*r-vec2(.855,0);dd=length(b);return dd;}
+float dome(float r){return 30.*sqrt(max(0.,1.-r*r/.62));}
+float H(vec2 p){vec2 q=Q(p);float r=length(q),dd;if(r>1.)return 0.;if(r>.715){float h=24.*ss(1.,.93,r)-3.*ss(.95,.86,r)*0.+4.*ss(.77,.74,r);h-=14.*ss(.735,.717,r);bolt(q,dd);h+=dd<.075?8.*ss(.075,.045,dd)-3.*ss(.02,.012,abs(dot(q,vec2(.6,.8))-dot(normalize(q)*.855,vec2(.6,.8))))*0.:0.;float a=fb(p/26.,ivec2(256),13,6,.58);h-=1.4*ss(.08,.16,a);h+=fb(p/12.,ivec2(256),63,2,.5)*.9;h+=fb(p/5.,ivec2(256),23,4,.62)*(.10+1.9*ss(.08,.2,a));return h+6.;}
+ float g=G(q),ring=fract(r/.082),rh=(ring<.86?ring/.86:(1.-ring)/.14)*3.0;/* Stufenlinse, weicht dem Zeichen weich aus */float keep=ss(.0,.085,g);float h=dome(r)+rh*keep*ss(.10,.16,r+1.*step(.0,g))*ss(.705,.68,r);
+ h+=2.6*ss(.085,.035,g)*ss(-.012,.02,g);/* gegossener Wulst */h-=9.*ss(.012,-.035,g);/* vertiefte Fläche */return h+4.;}
+void M(vec2 p,float h,vec3 n,inout Mat m){vec2 q=Q(p);float r=length(q),dd;m.al=ss(1.,.985,r);if(r>.715){float a=fb(p/26.,ivec2(256),13,6,.58),c=ss(.09,.18,a),x=fb(p/7.,ivec2(256),33,5,.6),y=fb(p/3.,ivec2(256),43,4,.6);bolt(q,dd);if(dd<.078)c*=.45;m.a=mix(vec3(.40,.37,.33)*(1.+.12*y),rust(x+.1,y),c);m.m=1.-c*.95;m.r=mix(.27+.06*y,.93,c);if(V>=1)m.e=vec3(.9,.52,.03)*ss(.80,.715,r)*.5*(.3+.7*max(0.,dot(n.xy,-normalize(q))));return;}
+ float g=G(q),in_=ss(.012,-.02,g),ring=fract(r/.082),keep=ss(.0,.085,g);float dirt=ss(.0,.7,fb(p/20.,ivec2(256),53,5,.6))*.35+ss(.60,.715,r)*.5;
+ if(V==0){m.a=mix(vec3(.62,.33,.018),vec3(.40,.19,.012),ss(.0,.7,r));m.a*=1.-.35*(1.-ss(.0,.25,ring))*keep;m.a*=1.-dirt*.6;m.e=vec3(.20,.105,.006)*(1.-ss(.0,.7,r))*(1.-in_*.9);m.a=mix(m.a,vec3(.012,.007,.003),in_*.96);m.coat=1.-.0*in_;}
+ else{float gl=exp(-r*r*3.2);m.a=vec3(.9,.58,.02);m.e=mix(vec3(.62,.34,.0),vec3(1.05,.86,.30),gl)*(1.-.28*(1.-ss(.0,.30,ring))*keep)*(1.-dirt*.35);float li=ss(.09,.0,g)*(1.-in_);m.e+=vec3(.30,.26,.12)*li;m.a=mix(m.a,vec3(.05,.025,.004),in_);m.e=mix(m.e,vec3(.030,.014,.001)+vec3(.55,.27,.01)*ss(-.075,-.012,g),in_);}
+ m.m=0.;m.r=.22+.1*in_;m.coat=1.;}
+</script>
+<script id="pcb" type="x">
+/* Kabel über der vorhandenen Platine: gebündelte Litzen, Flachband, Kabelbinder, Lötpunkte */
+float E(){return .5;}float RAD(){return 20.;}
+uniform vec4 C[256];uniform vec4 I[256];uniform int NC;
+/* liefert Höhe, Index, Lauflänge */
+vec4 cab(vec2 p){vec4 o=vec4(0,-1,0,0);for(int i=0;i<NC;i++){vec4 c=C[i],q=I[i];float r=q.x;vec2 lo=min(c.xy,c.zw)-r,hi=max(c.xy,c.zw)+r;if(any(lessThan(p,lo))||any(greaterThan(p,hi)))continue;float t,d=seg(p,c.xy,c.zw,t);if(d<r){float h=q.z+t*q.w+r*sqrt(1.-d*d/(r*r));vec2 dr=normalize(c.zw-c.xy);float sd=dot(p-c.xy,vec2(-dr.y,dr.x));if(h>o.x)o=vec4(h,q.y,float(i)+t,sd/r);}}return o;}
+float H(vec2 p){return cab(p).x;}
+vec3 col(int k){return k==0?vec3(.50,.022,.014):k==1?vec3(.018,.018,.019):k==2?vec3(.80,.46,.012):k==3?vec3(.020,.085,.30):k==4?vec3(.24,.235,.22):k==5?vec3(.42,.12,.02):k==6?vec3(.55,.52,.45):vec3(.62,.60,.56);}
+void M(vec2 p,float h,vec3 n,inout Mat m){vec4 c=cab(p);if(c.y<0.){vec3 t=texture(T,p/R).rgb;m.a=pow(t,vec3(2.2));m.a=mix(vec3(dot(m.a,vec3(.3,.6,.1))),m.a,1.15)*mix(.45,.95,ss(.05,.5,m.a.g));m.r=.95;m.m=0.;m.coat=0.;return;}int k=int(c.y+.5);m.a=col(k)*(1.+.18*fb(p/5.,ivec2(512),3,4,.6));m.a=mix(m.a,m.a*.35,ss(.15,.6,fb(p/17.,ivec2(512),8,5,.6))*.6);m.r=k==7?.28:.42;m.m=k==7?1.:0.;m.coat=k==7?0.:.45;}
+</script>
+<body><script>
+const src=id=>document.getElementById(id).textContent;
+const PARTS={plate:['plate',1916,964,0,2,'webp',.80],frame:['frame',1060,390,0,3,'webp',.90],cap:['cap',160,96,0,4,'webp',.95],capd:['cap',160,96,1,4,'webp',.95],capy:['cap',160,96,2,4,'webp',.95],knob:['knob',160,160,0,4,'webp',.95],playoff:['play',320,320,0,4,'webp',.93],iconlamp:['play',320,320,2,6,'webp',.9,2],playon:['play',320,320,1,4,'webp',.93],pcb:['pcb',1500,550,0,2,'webp',.86]};
+/* Kabelverläufe: Punkte in Bruchteilen der Platine, r = Dicke, Farbe */
+function cables(W,H){const C=[],I=[];const rnd=(s=>()=>(s=Math.imul(s^s>>>15,2246822519)+0x6D2B79F5|0,((s^s>>>13)>>>0)/4294967296))(77);
+ const add=(P,r,k,z,off=0,tw=0,ph=0)=>{const pt=[],n=30;for(let i=0;i<=n;i++){const t=i/n*(P.length-1),j=Math.min(P.length-2,Math.floor(t)),f=t-j,g=q=>P[Math.max(0,Math.min(P.length-1,q))],cr=a=>{const[x0,x1,x2,x3]=[g(j-1)[a],g(j)[a],g(j+1)[a],g(j+2)[a]];return .5*(2*x1+(x2-x0)*f+(2*x0-5*x1+4*x2-x3)*f*f+(3*x1-x0-3*x2+x3)*f*f*f);};pt.push([cr(0)*W,cr(1)*H]);}
+  const q=pt.map((p,i)=>{const a=pt[Math.max(0,i-1)],b=pt[Math.min(n,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=off+(tw?Math.sin(i*.9+ph)*tw:0);return[p[0]-(b[1]-a[1])/l*o,p[1]+(b[0]-a[0])/l*o,z+(tw?Math.cos(i*.9+ph)*tw*.8:0)];});
+  for(let i=0;i<n;i++){C.push(q[i][0],q[i][1],q[i+1][0],q[i+1][1]);I.push(r,k,q[i][2],q[i+1][2]-q[i][2]);}};
+ const tie=(x,y,a,l)=>{const c=Math.cos(a)*l,s=Math.sin(a)*l;C.push(x*W-c,y*H-s,x*W+c,y*H+s);I.push(4.5,4,16,0);C.push(x*W+c*.7,y*H+s*.7,x*W+c*1.1,y*H+s*1.1);I.push(7,4,16,0);};
+ return{add,tie,C,I,rnd};}
+function wires(W,H){const c=cables(W,H);
+ const b1=[[.075,-.04],[.085,.25],[.17,.50],[.155,.78],[.075,1.04]];[[-9,0],[0,1],[9,2]].forEach(([o,k])=>c.add(b1,5.2,k,3,o));
+ const b2=[[.40,-.04],[.385,.16],[.45,.44],[.415,.74],[.40,1.04]];c.add(b2,4.6,3,4,0,5,0);c.add(b2,4.6,6,4,0,5,3.14);
+ const b3=[[.69,-.04],[.70,.30],[.655,.62],[.69,1.04]];[[-6,1],[5,0]].forEach(([o,k])=>c.add(b3,5.4,k,3,o));
+ return c;}
+let last;
+/* App-Symbole: leuchtende Play-Lampe auf Rostblech. await icons() schreibt alle Größen nach assets/ */
+async function icons(){const lamp=await gen('iconlamp'),plate=await gen('plate');const mk=async(n,s,k)=>{const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(plate,1180,60,560,560,0,0,s,s);
+  let g=x.createRadialGradient(s/2,s/2,s*.2,s/2,s/2,s*.75);g.addColorStop(0,'#0000');g.addColorStop(1,'#000000d0');x.fillStyle=g;x.fillRect(0,0,s,s);g=x.createRadialGradient(s/2,s/2,s*k*.4,s/2,s/2,s*k*.72);g.addColorStop(0,'#ffb80070');g.addColorStop(1,'#ff900000');x.fillStyle=g;x.fillRect(0,0,s,s);
+  x.save();x.shadowColor='#000';x.shadowBlur=s*.05;x.shadowOffsetY=s*.025;const d=s*k;x.drawImage(lamp,(s-d)/2,(s-d)/2,d,d);x.restore();c.id=n+'_';document.body.appendChild(c);const b=await new Promise(r=>c.toBlob(r,'image/png'));return n+' '+await(await fetch('/save?'+n+'.png',{method:'POST',body:b})).text();};
+ return[await mk('icon512',512,.86),await mk('icon192',192,.88),await mk('iconmask',512,.68),await mk('icon180',180,.86),await mk('icon64',64,.96)].join('\n');}
+async function gen(name){const[sc,W,H,v,ss,,,os=1]=PARTS[name],cv=document.createElement('canvas');cv.width=W*ss;cv.height=H*ss;const g=cv.getContext('webgl2',{premultipliedAlpha:true,preserveDrawingBuffer:true,alpha:true});
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(name+': '+g.getShaderInfoLog(o));return o;};
+ const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0,1);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,src('common').trimStart()+src(sc)+src('shade')));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(pr));g.useProgram(pr);
+ const u=n=>g.getUniformLocation(pr,n);g.uniform2f(u('R'),W,H);g.uniform1f(u('K'),ss);g.uniform1i(u('V'),v);
+ if(sc==='pcb'){const im=new Image();im.src='pcb-basis.webp';await im.decode();g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);['WRAP_S','WRAP_T'].forEach(k=>g.texParameteri(g.TEXTURE_2D,g['TEXTURE_'+k],g.CLAMP_TO_EDGE));const w=wires(W,H);g.uniform4fv(u('C'),new Float32Array(w.C));g.uniform4fv(u('I'),new Float32Array(w.I));g.uniform1i(u('NC'),w.C.length/4);}
+ g.viewport(0,0,W*ss,H*ss);g.enable(g.SCISSOR_TEST);const T=256;for(let y=0;y<H*ss;y+=T)for(let x=0;x<W*ss;x+=T){g.scissor(x,y,T,T);g.drawArrays(g.TRIANGLES,0,3);g.finish();}
+ let s=cv,w=W*ss,h=H*ss;while(w>W*os){w/=2;h/=2;if(w<W*os){w=W*os;h=H*os;}const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,w,h);s=c;}
+ s.id=name;const o=document.getElementById(name+'_');if(o)o.remove();s.id=name+'_';document.body.appendChild(s);g.getExtension('WEBGL_lose_context').loseContext();last=s;return s;}
+async function save(name){const s=await gen(name),[,,,,,f,q]=PARTS[name],b=await new Promise(r=>s.toBlob(r,'image/'+f,q));return name+' '+(await(await fetch('/save?'+name+'.'+f,{method:'POST',body:b})).text());}
+</script>

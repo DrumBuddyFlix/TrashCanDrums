@@ -1,0 +1,19 @@
+{
+ "id": "./",
+ "name": "TrashCan Drums",
+ "short_name": "TrashCan",
+ "description": "Drum-Maschine im Schrottplatz-Look, powered by HotSpot",
+ "lang": "de",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b0a09",
+ "theme_color": "#0b0a09",
+ "categories": ["music", "entertainment"],
+ "icons": [
+  {"src": "assets/icon192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "assets/icon512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "assets/iconmask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}

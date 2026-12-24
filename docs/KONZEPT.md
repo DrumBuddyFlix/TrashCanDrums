@@ -1,0 +1,38 @@
+# TrashCan Drums – Konzept (Stand 24.12.2026, Prototyp 2.6)
+
+**Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
+
+**Gerät:** zuerst iPad. Der Sequencer passt im Querformat komplett auf den ersten Bildschirm. Alles kompakt halten.
+
+## Aufbau
+1. **Ladebildschirm:** HotSpot-Logo als graue Gravur auf Riffelblech, füllt sich mit dem Ladefortschritt von links nach rechts gelb.
+2. **Banner:** Fotocollage in Graustufen, nur Gelb bleibt farbig. Titel schräg aufgesprüht, unten rechts „powered by“ und HotSpot-Aufkleber.
+3. **Transport:** Play als große gelbe Signalleuchte (glimmt aus, springt flackernd an, pulsiert im Tempo; Dreieck und Quadrat sind ins Glas eingegossen), Tempo, Master, Muster-Anzeige wie an der Supermarktkasse, Würfeln, Leeren. Rechts das Stoppschild mit Bauhelm (Schirm nach vorn): stoppt den Beat mit Metall-Gong, ein HotSpot-Insider-Gag.
+4. **Step Sequencer:** Pattern A–D (Wechsel am Taktende). 11 Spuren: Bassfass, Alukiste, Leiter, Wand, Tonne High, Tonne Low, Röhren, Eimer, Splash, Chimes, Besen. Zweifarbiges Display, darunter Raster, Swing, Humanize, Swag immer in einer Zeile. Effekt-Bank nur auf dieser Seite.
+5. **Arrangement:** 4, 8, 12 oder 16 Takte auf einen Blick, pro Takt ein Pattern. Master-Kette (Filter, Zerre, Echo, Halle) mit An/Aus pro Takt. Export Audio.
+6. **Demo-Uhr** ganz unten, ragt in den Block darüber.
+
+## Klang und Bedienung
+- **Schritt antippen:** A laut → A leise → B laut → B leise → aus. A gelb, B türkis, leise nur umrandet.
+- **Feste Töne:** Jede Stufe klingt bei jedem Schlag gleich, nichts wechselt zufällig oder nach Position. Leiter, Wand, Röhren und Chimes haben auf den vier Stufen vier verschiedene Töne, bei den anderen ist „leise“ derselbe Klang in leiser. Umstimmen über den Regler Tonhöhe.
+- **B-Sounds:** Bassfass Rand, Alukiste Kante, Leiter offen, Wand Deckel, Tonne High Rand, Tonne Low gedämpft, Röhren tief, Eimer Seite, Splash gestoppt, Chimes abwärts. Besen: A Fegen, B Klopfen.
+- **Raster:** 1/8, 1/8T, 1/16 und 1/16T. Ein Rasterwechsel verliert keine Noten, das Raster ist nur die Ansicht. Beim Wechsel läuft der Beat an derselben Stelle im Takt weiter.
+- **Swing:** 0 bis 100 %, nur bei 1/8 und 1/16. 0 % ist gerade, 67 % fühlt sich triolisch an, 100 % punktiert. Bei 1/8T und 1/16T ist Swing ohne Hinweistext gesperrt.
+- **Swag-Rad:** kippt markierte Spuren nach hinten und Gegenspieler nach vorn, bis ±35 ms, links gedreht umgekehrt.
+- **Effekte,** alle mit Output von −24 bis +6 dB: Zerre (Distortion, Grunge, High Gain, Soft Clip), Schrott (Bits), Filter (Hoch- und Tiefpass gleichzeitig plus semiparametrische Mitte), Echo, Halle (Room als Standard, Hall, Spring), Presse (Kompressor oder Pump). Jedes Modul hat ein Detailfenster mit Oszilloskop-Display.
+- **Export:** „Arrangement bouncen“ als MP3 (320 kbit/s) oder WAV, ausklingend oder als nahtloser Loop. Für Loops WAV nehmen.
+
+## Schrottpresse (Demo, alle 10 Minuten)
+Drei Signaltöne, rotes Licht, das Bild friert ein. Der ganze Bildschirm samt Hintergrund wird als Blech von Backen, Rammen und einer HotSpot-Platte zum Klotz gepresst, drumherum schwarzes Nichts. Beim ersten Pressengeräusch läuft der zuletzt offene Loop noch rund acht Sekunden kaputt mit (halb so laut, verzerrt, ausblendend). Der Helm landet auf dem Klotz. Alles ist weg, beim Neu-Öffnen wird der Klotz weggeschnippt. Bewusst langsam, nicht gehetzt. Später auch in der App Drumlabland.
+
+## Look
+- **Grund:** Riffelblech, 38° gedreht, steht im Betrieb fest. Nie Grau durchscheinen lassen.
+- **Plugin:** fast schwarzes Fassblech, darauf Rostbleche in genieteten Stahlrahmen. Bauteile sind 3D-gerendert, Licht immer von oben links. Hinter den Effekten eine bestückte Platine mit Kabelsträngen.
+- **Graffiti sehr dezent,** „nicht wie eine Teenie-Zeitschrift“. Einzelstücke dürfen über Kanten ragen, aber keine Funktion verdecken.
+- **Schriften:** Caveat Brush für Beschriftungen, auf Rost als heller Lackstift, VT323 (Kassendisplay) für Werte, Saira Stencil One für den Titel.
+- **Farben:** Signalgelb #ffe600, Türkis als zweite Displayfarbe. HotSpot immer mit dem echten Logo.
+
+## Weg zum Produkt
+1. Web-App auf GitHub Pages zum Testen, installierbar auf iPad und iPhone. Manifest, App-Symbol (leuchtende Play-Lampe auf Rost) und Offline-Speicher sind fertig, veröffentlicht ist noch nichts.
+2. JUCE 8: VST3, AU, Standalone. Web-Oberfläche über WebView, Klang neu in C++. GitHub Actions baut Mac- und Windows-Versionen (Vorlage z. B. Pamplejuce).
+3. Später AAX (Avid-Entwicklerkonto, PACE-Signierung, iLok) und iOS/AUv3 (TestFlight, App Store). Für Mac ein Apple-Developer-Konto zum Signieren.

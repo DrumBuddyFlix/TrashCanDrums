@@ -46,7 +46,7 @@ const toRaw=(pat,N)=>pat.map(row=>{const r=Array(TK).fill(0);row.forEach((v,s)=>
 const fromRaw=(raw,N)=>raw.map(r=>{const o=Array(N).fill(0);r.forEach((v,t)=>{if(v>0&&t*N%TK===0)o[t*N/TK]=v;});r.forEach((v,t)=>{if(v>0){const s=cellOf(t,N);o[s]=o[s]||v;}});return o;});
 const FILL_D=["A.......A.....A.","....A...a.a.AaAa","A.a.A.a.........","................","........A.A.....","............A.A.","..A......B......","A...............","...............A","................","A.......AaAaAaAa"];
 const ARR0=()=>({bars:8,cells:[0,0,0,3,1,1,2,3,-1,-1,-1,-1,-1,-1,-1,-1],
- mfx:{filt:{f:.35,res:.35,on:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:[0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0]},hall:{amt:.5,on:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0]}}});
+ pre:[],mfx:{filt:{f:.35,res:.35,on:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:[0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0]},hall:{amt:.5,on:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0]}}});
 const fresh0=()=>{const p=PRESETS['Schrottplatz-Groove'];return{inst:INST.map(()=>({...DEF,mute:false,solo:false})),res:p.res,view:'seq',arr:ARR0(),pats:[parse(p.rows),parse(PRESETS['Rohr-Rollen'].rows),parse(PRESETS['Swag-Shuffle'].rows),parse(FILL_D)],cur:0,next:null,bpm:96,swing:p.swing,sg:p.sg,human:.15,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};};
 const fresh=()=>{const s=fresh0();s.pat=s.pats[0];s.names=['Schrottplatz-Groove','Rohr-Rollen','Swag-Shuffle',''];/* Muster je Pattern, leer = eigenes */s.raw=s.pats.map(p=>toRaw(p,s.res));return s;};
 let S=fresh();
@@ -105,10 +105,10 @@ function buildGraph(){const sr=ac.sampleRate;
  G.bus.connect(G.hSend);G.eOut.connect(G.hSend);G.hSend.connect(G.hPre).connect(G.hDamp).connect(G.conv).connect(G.hOut).connect(G.comp);
  G.comp.connect(G.make).connect(G.pump);G.lim.connect(master);{/* weiche Endbegrenzung: bis 80 % linear, darüber sanft bis Vollaussteuerung */const pre=n(),sh=ac.createWaveShaper(),N=4097,c=new Float32Array(N);pre.gain.value=.25;for(let i=0;i<N;i++){const x=(i*2/(N-1)-1)*4,a=Math.abs(x);c[i]=Math.sign(x)*(a<.8?a:.8+.18*Math.tanh((a-.8)/.18));}sh.curve=c;master.connect(pre).connect(sh).connect(ac.destination);}
  /* Master-Kette (Arrangement): Filter → Zerre → (Echo, Halle als Sends) → Limiter */
- G.mF=bq('lowpass');G.mF.frequency.value=20000;G.mF.Q.value=.7;G.mDd=n();G.mDin=n();G.mDsh=ac.createWaveShaper();G.mDsh.oversample='2x';G.mDo=n();G.mDw=n();G.mDw.gain.value=0;G.mSum=n();G.trim=n();G.trim.gain.value=.7;/* Reserve vor dem Limiter */
+ G.mF=bq('lowpass');G.mF.frequency.value=20000;G.mF.Q.value=.7;G.mH=[0,1].map(i=>{const h=bq('highpass');h.frequency.value=10;h.Q.value=i*4;return h;});/* Filterfahrt */G.mDd=n();G.mDin=n();G.mDsh=ac.createWaveShaper();G.mDsh.oversample='2x';G.mDo=n();G.mDw=n();G.mDw.gain.value=0;G.mSum=n();G.trim=n();G.trim.gain.value=.7;/* Reserve vor dem Limiter */
  G.mES=n();G.mES.gain.value=0;G.mDel=ac.createDelay(3);G.mFb=n();G.mEt=bq('lowpass');G.mEt.frequency.value=3200;G.mEO=n();
  G.mHS=n();G.mHS.gain.value=0;G.mConv=ac.createConvolver();G.mHO=n();G.mHO.gain.value=.9;
- G.pump.connect(G.mF);G.mF.connect(G.mDd).connect(G.mSum);G.mF.connect(G.mDin).connect(G.mDsh).connect(G.mDo).connect(G.mDw).connect(G.mSum);G.trim.connect(G.lim);G.mSum.connect(G.trim);
+ G.pump.connect(G.mH[0]).connect(G.mH[1]).connect(G.mF);G.mF.connect(G.mDd).connect(G.mSum);G.mF.connect(G.mDin).connect(G.mDsh).connect(G.mDo).connect(G.mDw).connect(G.mSum);G.trim.connect(G.lim);G.mSum.connect(G.trim);
  G.mSum.connect(G.mES).connect(G.mDel);G.mDel.connect(G.mEt).connect(G.mFb).connect(G.mDel);G.mDel.connect(G.mEO).connect(G.trim);
  G.mSum.connect(G.mHS);G.mEO.connect(G.mHS);G.mHS.connect(G.mConv).connect(G.mHO).connect(G.trim);
  G.mConv.buffer=makeIR('hall',.85,sr).buf;mParams();
@@ -503,13 +503,20 @@ $('#reopen').addEventListener('click',async()=>{if(window.Press3D&&Press3D.cur&&
 /* ---------- Ansicht + Arrangement ---------- */
 let songBar=-1,songPat=null;
 const LANES=[{k:'filt',n:'Filter',kn:[['f','Freq',0,1,.35,.01,'lpf'],['res','Reso',0,1,.35,.01,'pct']]},
+ {k:'sweep',n:'Sweep',kn:[]},
  {k:'drive',n:'Zerre',kn:[['amt','Drive',0,1,.5,.01,'pct']]},
  {k:'echo',n:'Echo',kn:[['amt','Menge',0,1,.45,.01,'pct'],['fb','Feedb.',0,.9,.5,.01,'pct']]},
  {k:'hall',n:'Halle',kn:[['amt','Menge',0,1,.5,.01,'pct']]}];
 function mParams(){if(!ac||!G.mDsh)return;const m=S.arr.mfx,t=ac.currentTime;G.mDsh.curve=driveCurve('grunge',m.drive.amt);G.mDin.gain.setTargetAtTime(1+m.drive.amt*8,t,.02);G.mDo.gain.setTargetAtTime(1/(1+m.drive.amt*3.2),t,.02);
  G.mFb.gain.setTargetAtTime(m.echo.fb*.85,t,.02);G.mDel.delayTime.setTargetAtTime(.75*60/S.bpm,t,.05);}
+/* Filterfahrt: Hochpass, der in genau einem Takt von 10 kHz ganz aufmacht (1, High-Low) oder zudreht (2, Low-High). In kleinen Schritten statt per Rampe, siehe Safari-Hinweis in CLAUDE.md */
+let swT0=0;const SWN=48,swF=(d,u)=>20*Math.pow(500,d===1?1-u:u);
+function sweepAuto(d,now){const cur=ac.currentTime,L=240/S.bpm/SWN,t=Math.max(cur,now?swT0:swT0-.012);
+ G.mH.forEach(h=>{const q=h.frequency;q.cancelScheduledValues(t);if(!d){q.setTargetAtTime(10,t,.002);return;}
+  let any=false;for(let i=0;i<SWN;i++){const a=swT0+i*L;if(a+L<=cur)continue;q.setTargetAtTime(swF(d,i/(SWN-1)),Math.max(a,cur),any?L/2:.003);any=true;}if(!any)q.setTargetAtTime(swF(d,1),t,.01);});}
 function mAuto(bar,when){if(!ac||!G.mF)return;const m=S.arr.mfx,t=Math.max(ac.currentTime,when||0),on=k=>bar>=0&&S.view==='arr'&&!!m[k].on[bar],tc=.025;
  G.mF.frequency.setTargetAtTime(on('filt')?P.lp(m.filt.f):20000,t,tc);G.mF.Q.setTargetAtTime(on('filt')?.7+m.filt.res*12:.7,t,tc);
+ if(when)swT0=t;sweepAuto(on('sweep')?m.sweep.on[bar]:0,!when);
  G.mDw.gain.setTargetAtTime(on('drive')?1:0,t,tc);G.mDd.gain.setTargetAtTime(on('drive')?0:1,t,tc);
  G.mES.gain.setTargetAtTime(on('echo')?m.echo.amt:0,t,tc);G.mHS.gain.setTargetAtTime(on('hall')?m.hall.amt*1.2:0,t,tc);
  G.mDel.delayTime.setTargetAtTime(.75*60/S.bpm,t,.05);}
@@ -520,29 +527,44 @@ function setView(v){if(S.view===v)return;S.view=v;$('#arrSec').hidden=v!=='arr';
  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.vtabs')){const t=(v==='arr'?$('#arrSec'):$('.seq')).querySelector('[data-view="'+v+'"]');if(t)t.focus({preventScroll:true});}}
 document.addEventListener('click',e=>{const b=e.target.closest('.vtabs [data-view]');if(b)setView(b.dataset.view);});
 const ROWS_PAT=4,hasPat=k=>S.pats[k].some(r=>r.some(v=>v>0));
-function renderArr(){const A=S.arr,N=A.bars,w=$('#awrap');
+const SWT=['','High→Low','Low→High'],SWI=d=>`<svg viewBox="0 0 24 16" aria-hidden="true"><path d="${d===1?'M2 2L22 14H2Z':'M2 14L22 2V14Z'}"/></svg>`;
+const BMAX=64;
+function renderArr(){const A=S.arr,N=A.bars,w=$('#awrap'),av=w.querySelector('.aview'),sx=av?av.scrollLeft:0;
  const rows=`26px repeat(4,34px) 26px repeat(${LANES.length},40px)`;w.style.setProperty('--rows',rows);
  const lab=`<div class="alabs"><span></span>${[0,1,2,3].map(k=>`<div class="alab"><button class="rn${hasPat(k)?' has':''}" data-edit="${k}" title="Pattern ${'ABCD'[k]} im Step Sequencer bearbeiten">Pattern ${'ABCD'[k]}<i>${hasPat(k)?'●':'leer'}</i></button></div>`).join('')}
-  <span class="sep">MASTER-KETTE</span>${LANES.map(L=>`<div class="lanelab"><button class="rn" data-lane="${L.k}" title="${L.n}: alle Takte an/aus">${L.n}</button>${L.kn.map(q=>knob(`m.${L.k}.${q[0]}`,q[1],q[2],q[3],q[4],q[5],q[6],1,1)).join('')}</div>`).join('')}</div>`;
+  <span class="sep">MASTER-KETTE</span>${LANES.map(L=>`<div class="lanelab"><button class="rn" data-lane="${L.k}" title="${L.n}: alle Takte an/aus">${L.n}</button>${L.k==='sweep'?`<div class="swsel" role="radiogroup" aria-label="Richtung der Filterfahrt">${[1,2].map(d=>`<button role="radio" data-sw="${d}" aria-checked="${A.mfx.sweep.dir===d}" title="${d===1?'Hochpass startet bei 10 kHz und macht in einem Takt ganz auf':'Hochpass dreht in einem Takt bis 10 kHz zu'}">${SWI(d)}${SWT[d]}</button>`).join('')}</div>`:''}${L.kn.map(q=>knob(`m.${L.k}.${q[0]}`,q[1],q[2],q[3],q[4],q[5],q[6],1,1)).join('')}</div>`).join('')}</div>`;
  const head=Array.from({length:N},(_,c)=>`<span class="an${c%4===0?' q':''}${c&&c%4===0?' bs':''}">${c+1}</span>`).join('');
  const pr=[0,1,2,3].map(k=>Array.from({length:N},(_,c)=>`<button class="acell${Math.floor(c/4)%2?' alt':''}${c&&c%4===0?' bs':''}${A.cells[c]===k?' on':''}" data-r="p${k}" data-bar="${c}" aria-label="Takt ${c+1}: Pattern ${'ABCD'[k]}" aria-pressed="${A.cells[c]===k}">${'ABCD'[k]}</button>`).join('')).join('');
- const lr=LANES.map(L=>Array.from({length:N},(_,c)=>`<button class="acell lane${Math.floor(c/4)%2?' alt':''}${c&&c%4===0?' bs':''}${A.mfx[L.k].on[c]?' on':''}${A.cells[c]<0?' dim':''}" data-r="${L.k}" data-bar="${c}" aria-label="Takt ${c+1}: ${L.n}" aria-pressed="${!!A.mfx[L.k].on[c]}">${L.n[0]}</button>`).join('')).join('');
- w.innerHTML=lab+`<div class="adisp" style="--bars:${N}">${head}${pr}<span class="sep">AUTOMATION · AN/AUS PRO TAKT</span>${lr}</div>`;
+ const lr=LANES.map(L=>Array.from({length:N},(_,c)=>`<button class="acell lane${Math.floor(c/4)%2?' alt':''}${c&&c%4===0?' bs':''}${A.mfx[L.k].on[c]?' on':''}${A.cells[c]<0?' dim':''}" data-r="${L.k}" data-bar="${c}" aria-label="Takt ${c+1}: ${L.n}${L.k==='sweep'?' '+SWT[A.mfx.sweep.on[c]]:''}" aria-pressed="${!!A.mfx[L.k].on[c]}">${L.k==='sweep'?(A.mfx.sweep.on[c]?SWI(A.mfx.sweep.on[c]):''):L.n[0]}</button>`).join('')).join('');
+ const end=(e,t)=>`<div class="aend"><button class="btn aplus" data-ext="${e}+" title="Takt ${t} anbauen" aria-label="Takt ${t} anbauen"${N>=BMAX?' disabled':''}><b>+</b><i>${e==='v'?'Intro':'Outro'}</i></button><button class="btn aminus" data-ext="${e}-" title="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen (+ holt ihn zurück)" aria-label="${e==='v'?'Ersten':'Letzten'} Takt wegnehmen"${N<=1?' disabled':''}><b>−</b></button></div>`;
+ w.innerHTML=lab+end('v','vorn')+`<div class="aview"><div class="adisp" style="--bars:${N}">${head}${pr}<span class="sep"><em>AUTOMATION · AN/AUS PRO TAKT</em></span>${lr}</div></div>`+end('h','hinten');w.querySelector('.aview').scrollLeft=sx;$('#barN').textContent=N;
  $$('#awrap .knob').forEach(renderKnob);
  $$('#barSeg button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.bars===N));
  if(playing&&songBar>=0)setBarHead(songBar);}
-function setBarHead(b){$$('#awrap .acell.head').forEach(c=>c.classList.remove('head'));if(b>=0)$$(`#awrap .acell[data-bar="${b}"]`).forEach(c=>c.classList.add('head'));}
-function arrSet(r,c,val){const A=S.arr;if(r[0]==='p'){const k=+r[1];A.cells[c]=val?k:(A.cells[c]===k?-1:A.cells[c]);}else A.mfx[r].on[c]=val?1:0;}
+/* Laufanzeige: das Raster blättert mit, solange der laufende Takt im Bild ist (wer woanders hinschiebt, bleibt dort) */
+function setBarHead(b){const v=$('#awrap .aview'),see=c=>c&&c.offsetLeft>=v.scrollLeft-2&&c.offsetLeft+c.offsetWidth<=v.scrollLeft+v.clientWidth+2,old=$('#awrap .acell.head'),fol=!old||see(old);
+ $$('#awrap .acell.head').forEach(c=>c.classList.remove('head'));if(b<0)return;const cs=$$(`#awrap .acell[data-bar="${b}"]`);cs.forEach(c=>c.classList.add('head'));if(playing&&fol&&!ads.size&&cs[0]&&!see(cs[0]))v.scrollLeft=cs[0].offsetLeft-14;}
+/* Takte vorn oder hinten anbauen und wegnehmen. Weggenommene Takte merkt sich A.pre (vorn) bzw. das Ende der Listen (hinten), + holt sie zurück */
+const arrPad=()=>{const A=S.arr;while(A.cells.length<A.bars)A.cells.push(-1);Object.values(A.mfx).forEach(m=>{while(m.on.length<A.bars)m.on.push(0);});};
+function arrExt(x){const A=S.arr,M=Object.entries(A.mfx),add=x[1]==='+';if(add?A.bars>=BMAX:A.bars<=1)return;
+ const mv=d=>{if(songBar>=0){songBar+=d;if(songBar<0)setBarHead(-1);}uiQ=uiQ.filter(e=>!('bar'in e)||(e.bar+=d)>=0);};
+ if(x[0]==='v'){if(add){const o=A.pre.pop();A.cells.unshift(o?o.c:-1);M.forEach(([k,m])=>m.on.unshift(o?o.m[k]:0));mv(1);}
+  else{const o={c:A.cells.shift(),m:{}};M.forEach(([k,m])=>o.m[k]=m.on.shift());A.pre.push(o);mv(-1);}}
+ A.bars+=add?1:-1;arrPad();if(songBar>=A.bars)songBar=-1;renderArr();const v=$('#awrap .aview');v.scrollLeft=x[0]==='v'?0:v.scrollWidth;const b=$(`#awrap [data-ext="${x}"]`);if(b)b.focus({preventScroll:true});}
+const arrIs=(r,b)=>{const A=S.arr;return r[0]==='p'?A.cells[b]===+r[1]:r==='sweep'?A.mfx.sweep.on[b]===A.mfx.sweep.dir:!!A.mfx[r].on[b];};
+function arrSet(r,c,val){const A=S.arr;if(r[0]==='p'){const k=+r[1];A.cells[c]=val?k:(A.cells[c]===k?-1:A.cells[c]);}else A.mfx[r].on[c]=val?(r==='sweep'?A.mfx.sweep.dir:1):0;}
 function arrRender1(){renderArr();}
 const ads=new Map();
-$('#awrap').addEventListener('pointerdown',e=>{const c=e.target.closest('.acell');if(!c)return;e.preventDefault();const r=c.dataset.r,b=+c.dataset.bar,A=S.arr,cur=r[0]==='p'?A.cells[b]===+r[1]:!!A.mfx[r].on[b];const ad={r,val:!cur,done:new Set([b])};ads.set(e.pointerId,ad);arrSet(r,b,ad.val);renderArr();if(audio()&&!playing&&r[0]==='p'&&ad.val)audition(+r[1]);if(playing&&b===songBar)mAuto(songBar,0);});
+$('#awrap').addEventListener('pointerdown',e=>{const c=e.target.closest('.acell');if(!c)return;e.preventDefault();const r=c.dataset.r,b=+c.dataset.bar,cur=arrIs(r,b);const ad={r,val:!cur,done:new Set([b])};ads.set(e.pointerId,ad);arrSet(r,b,ad.val);renderArr();if(audio()&&!playing&&r[0]==='p'&&ad.val)audition(+r[1]);if(playing&&b===songBar)mAuto(songBar,0);});
 addEventListener('pointermove',e=>{const ad=ads.get(e.pointerId);if(!ad)return;const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest&&el.closest('#awrap .acell');if(!c||c.dataset.r!==ad.r)return;const b=+c.dataset.bar;if(ad.done.has(b))return;ad.done.add(b);arrSet(ad.r,b,ad.val);renderArr();if(playing&&b===songBar)mAuto(songBar,0);});
 dragEnd(e=>ads.delete(e.pointerId));
-$('#awrap').addEventListener('keydown',e=>{const c=e.target.closest('.acell');if(!c||(e.key!==' '&&e.key!=='Enter'))return;e.preventDefault();const r=c.dataset.r,b=+c.dataset.bar,A=S.arr,cur=r[0]==='p'?A.cells[b]===+r[1]:!!A.mfx[r].on[b];arrSet(r,b,!cur);renderArr();const n=$(`#awrap .acell[data-r="${r}"][data-bar="${b}"]`);if(n)n.focus();});
+$('#awrap').addEventListener('keydown',e=>{const c=e.target.closest('.acell');if(!c||(e.key!==' '&&e.key!=='Enter'))return;e.preventDefault();const r=c.dataset.r,b=+c.dataset.bar,cur=arrIs(r,b);arrSet(r,b,!cur);renderArr();const n=$(`#awrap .acell[data-r="${r}"][data-bar="${b}"]`);if(n)n.focus();});
 $('#awrap').addEventListener('click',e=>{const ed=e.target.closest('[data-edit]');if(ed){const k=+ed.dataset.edit;setView('seq');if(k!==S.cur){if(playing){S.next=k;renderPats();}else switchPat(k);}return;}
- const ln=e.target.closest('[data-lane]');if(ln){const L=S.arr.mfx[ln.dataset.lane],N=S.arr.bars,all=L.on.slice(0,N).every(Boolean);for(let i=0;i<N;i++)L.on[i]=all?0:1;renderArr();if(playing)mAuto(songBar,0);}});
-$('#barSeg').addEventListener('click',e=>{const b=e.target.closest('[data-bars]');if(!b)return;S.arr.bars=+b.dataset.bars;if(songBar>=S.arr.bars)songBar=-1;renderArr();});
-$('#arrClear').addEventListener('click',()=>{const A=S.arr;A.cells=A.cells.map(()=>-1);Object.values(A.mfx).forEach(m=>m.on=m.on.map(()=>0));renderArr();if(playing)mAuto(-1,0);});
+ const xt=e.target.closest('[data-ext]');if(xt){arrExt(xt.dataset.ext);return;}
+ const sw=e.target.closest('[data-sw]');if(sw){S.arr.mfx.sweep.dir=+sw.dataset.sw;renderArr();const f=$(`#awrap [data-sw="${sw.dataset.sw}"]`);if(f)f.focus({preventScroll:true});return;}
+ const ln=e.target.closest('[data-lane]');if(ln){const r=ln.dataset.lane,N=S.arr.bars;let all=true;for(let i=0;i<N;i++)all=all&&arrIs(r,i);for(let i=0;i<N;i++)arrSet(r,i,!all);renderArr();if(playing)mAuto(songBar,0);}});
+$('#barSeg').addEventListener('click',e=>{const b=e.target.closest('[data-bars]');if(!b)return;S.arr.bars=+b.dataset.bars;arrPad();if(songBar>=S.arr.bars)songBar=-1;renderArr();});
+$('#arrClear').addEventListener('click',()=>{const A=S.arr;A.pre=[];A.cells=A.cells.map(()=>-1);Object.values(A.mfx).forEach(m=>m.on=m.on.map(()=>0));renderArr();if(playing)mAuto(-1,0);});
 function audition(k){/* kurzer Anspieler: erster Schlag des Patterns */const t=ac.currentTime+.02;S.pats[k].forEach((row,i)=>{const v=row[0];if(v>0&&!S.inst[i].mute)hit(i,t,velOf(v)*.8,tonOf(i,v),isB(v));});}
 /* ---------- Export Audio: Arrangement offline rendern, als MP3 oder WAV speichern ---------- */
 const EX={fmt:'mp3',end:'tail',blob:null,name:'',busy:false,url:null,id:0};

@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.8 (24.12.2026). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.9 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -21,6 +21,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 | `css/fonts.css`, `assets/fonts/` | Schriften, mitgeliefert. Nichts wird von fremden Servern geladen, das soll so bleiben |
 | `js/art.js` | Liste der gerenderten Bauteile, setzt sie als CSS-Variablen `--name` und als `TC_ART` |
 | `js/app.js` | Klang, Sequencer, Effekte, Arrangement, Export, Ladebildschirm, Demo-Ablauf |
+| `js/grooves.js` | die fünf mitgelieferten Grooves als Codes, leer = noch nicht gebaut |
 | `js/press3d.js` | 3D-Schrottpresse. `update(X,t)` ist eine reine Funktion der Zeit, der Zeitplan steht in `TL` |
 | `js/crush-data.js` | vorab berechnete Blech-Simulation (erzeugt, nicht von Hand ändern) |
 | `vendor/` | three.js + fflate (Auswahl in `three-entry.js`), MP3-Encoder |
@@ -30,15 +31,18 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 | `tools/` | Quellen: Blender-Renderings, Simulation in C, Banner, Texturen, Originalfotos |
 
 ## js/app.js in Kürze
-- **Zustand** `S`: `pats[0..3]` (Pattern A–D, je 11 Spuren, im aktuellen Raster), `raw` (dieselben Pattern auf 48 Zeitpunkten je Takt, Grundlage für jeden Rasterwechsel), `pat` (aktives), `inst`, `res` (8, 12, 16 oder 24), `swing` (0..1), `human`, `swag`/`lean`, `fx`, `arr` (Arrangement mit `bars` 1–64, `cells`, `mfx` und `pre` = vorn weggenommene Takte), `view`.
+- **Zustand** `S`: `pats[0..3]` (Pattern A–D, je 11 Spuren, im aktuellen Raster), `raw` (dieselben Pattern auf 48 Zeitpunkten je Takt, Grundlage für jeden Rasterwechsel), `pat` (aktives), `inst` (je Spur `vol`, `mute`, `solo` und `v[1..4]` = eigene Regler je Variante: pitch, decay, drive, rust, pan, vol), `res` (8, 12, 16 oder 24), `swing` (0..1), `human`, `swag`/`lean`, `fx`, `arr` (Arrangement mit `bars` 1–64, `cells`, `mfx` und `pre` = vorn weggenommene Takte), `view`.
 - **Pattern ändern** nur über `setCell()` oder `setPat()`, sonst laufen `pats` und `raw` auseinander. Raster wechseln über `setRes()`/`toRes()`.
 - **Schrittwerte:** 0 aus, 1 A laut, 2 A leise, 3 B laut, 4 B leise.
-- **Stimmen:** `V[i]` (A) und `VB[i]` (B) sind synthetische Platzhalter. `hit(i,t,v,extra,w)` löst aus (`w` = Schrittwert 1 bis 4). **Leise Schritte:** Leiter, Wand, Röhren, Chimes haben eigene Töne (`TON`), Besen A leise einen eigenen Klang (`VL`), alle anderen sind Ghost Notes: Eingang `ins[i].inq`, erst hinter der Sättigung auf `GHOSTV` abgesenkt (davor würde sie den Unterschied wegdrücken), Länge mal `GHOSTD`. **Hier kommen später die Original-Samples hinein.** Jeder Schlag klingt gleich, das ist dem Nutzer wichtig: Zufall in Stimmen nur über `vr()` (feste Folge je Stimme), nie `Math.random()`. Eigene Töne je Stufe stehen in `TON` (Leiter, Wand, Röhren, Chimes). Humanize ändert nur Zeitpunkt und Lautstärke.
+- **Stimmen:** `V[i]` (A) und `VB[i]` (B) sind synthetische Platzhalter. `hit(i,t,v,extra,w)` löst aus (`w` = Schrittwert 1 bis 4). **Leise Schritte:** Leiter, Wand, Röhren, Chimes haben eigene Töne (`TON`), Besen A leise einen eigenen Klang (`VL`), alle anderen sind Ghost Notes: erst hinter der Sättigung auf `GHOSTV` abgesenkt (davor würde sie den Unterschied wegdrücken), Länge mal `GHOSTD`. Jede Variante hat einen eigenen Kanal `chan(i,w)` (Sättigung → Pegel → Pan → Spur), der erst beim ersten Schlag entsteht. **Hier kommen später die Original-Samples hinein.** Jeder Schlag klingt gleich, das ist dem Nutzer wichtig: Zufall in Stimmen nur über `vr()` (feste Folge je Stimme), nie `Math.random()`. Eigene Töne je Stufe stehen in `TON` (Leiter, Wand, Röhren, Chimes). Humanize ändert nur Zeitpunkt und Lautstärke.
 - **Klangweg:** Spuren → Zerre → Schrott → Filter → (Echo, Halle) → Presse → Master-Kette → Limiter → weiche Begrenzung. Aufgebaut in `buildGraph()`.
 - **Ablauf:** `sched()` plant 120 ms voraus. `trig()` löst einen Schritt aus und wird von Wiedergabe **und** Export benutzt, Änderungen gelten also für beide.
 - **Arrangement anbauen:** `arrExt('v+'|'v-'|'h+'|'h-')` ergänzt oder entfernt vorn/hinten einen Takt und verschiebt bei laufender Wiedergabe `songBar` und die Anzeige-Warteschlange mit. Listen immer über `arrPad()` auffüllen, nie 16 Takte annehmen. Der Rahmen bleibt fest, die Felder werden schmaler (kein seitliches Schieben, Wunsch des Nutzers); ab 21 Takten nur noch jede vierte Zahl, ab 37 keine Buchstaben.
 - **Filterfahrt (Spur „Sweep“):** Hochpass `G.mH` (zwei Stufen) vor dem Master-Filter, Wert je Takt 0 = aus, 1 = High→Low (10 kHz bis ganz offen), 2 = Low→High. `sweepAuto()` fährt 48 kleine Schritte je Takt statt einer Rampe (Safari-NaN).
 - **Kaputter Loop in der Presse:** `ghostStart()` spielt den zuletzt offenen Loop (Pattern oder Arrangement) 8 s lang leise im Hintergrund (Pegel `.15`), verzerrt, mit Aussetzern, langsamer und tiefer werdend. Danach stellt `rebuildGraph()` den normalen Klangweg wieder her.
+- **Vorhören:** Klick auf den Spurnamen spielt reihum Variante 1 bis 4 und öffnet deren Regler (`nextVar()`). Nach 5 s Pause oder einem anderen Instrument wieder ab 1.
+- **Grooves:** `makeGroove(m)` macht aus dem aktiven Pattern samt Raster, Tempo, Feel, Klang und Effekten einen kurzen Code, `readGroove()` liest und prüft ihn (kommt von außen, daher nur bekannte Werte in Grenzen), `applyGroove()` setzt ihn. Derselbe Code steckt im Link (`#g=…`), im Gerätespeicher (`tcd.g1` bis `tcd.g5`, hat Vorrang) und in `js/grooves.js`. **Schickt der Nutzer einen Groove-Link: den Teil hinter `#g=` in `js/grooves.js` auf den Platz eintragen, der im Code unter `m` steht, sonst nichts ändern.** Format `v:1` nie brechen, alte Links müssen lesbar bleiben.
+- **Letzter Stand:** `autoSave()`/`keep()` legen den selbst gebauten Gesamtzustand unter `tcd.last` ab, `restore()` holt ihn zurück. Vor allem, was Gebautes überschreibt, `keep()` aufrufen, danach `mark()`.
 - **Export:** `exRender()` tauscht die globalen Audio-Variablen kurz gegen einen OfflineAudioContext und stellt sie danach wieder her. Das muss synchron bleiben.
 
 ## Stolperfallen (alle schon passiert)
@@ -69,7 +73,8 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 3. GitHub-Repo und GitHub Pages. Bandfotos und Logo sind freigegeben. `sw.js` in echtem Safari und auf dem iPad testen: Der eingebaute Browser der Claude-App blockt Service Worker, geprüft ist bisher nur die Logik. Danach Export über das Teilen-Menü in der installierten iPad-App testen
 4. CSS entrümpeln
 5. JUCE-Projekt: VST3, AU, Standalone. Oberfläche über WebView, Klang neu in C++
-6. Noch nicht entschieden: mehrere Patterns im selben Takt, weitere Master-Effekte (Tape-Stop, Stotter)
+6. Fünf Grooves der HotSpot-Mitglieder (bauen die Mitglieder, kommen als Link), danach die Platzhalter-Namen in `PK` durch die Namen ersetzen, sobald der Nutzer sie freigibt
+7. Noch nicht entschieden: mehrere Patterns im selben Takt, weitere Master-Effekte (Tape-Stop, Stotter)
 
 ## Rechte
 Bandfotos und Logo gehören HotSpot. Der Nutzer ist Teil der Band und hat am 24.12.2026 bestätigt, dass alle Freigaben vorliegen, auch für die Veröffentlichung. `tools/originale` bleibt trotzdem per `.gitignore` draußen, die App braucht den Ordner nicht. three.js, fflate und wasm-media-encoders: MIT. Der MP3-Encoder enthält LAME (LGPL), beim Veröffentlichen in den Lizenzhinweisen nennen.

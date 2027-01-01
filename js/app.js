@@ -24,15 +24,12 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const INST=[
  {name:'Bassfass',b:'Rand'},{name:'Alukiste',b:'Kante'},{name:'Leiter',b:'offen'},{name:'Wand',b:'Deckel'},{name:'Tonne High',b:'Rand'},{name:'Tonne Low',b:'gedämpft'},{name:'Röhren',b:'tief'},{name:'Eimer',b:'Seite'},{name:'Splash',b:'gestoppt'},{name:'Chimes',b:'abwärts'},{name:'Besen',a:'Fegen',b:'Klopfen'}];
 const NI=INST.length;
-const DEF={pitch:0,decay:1,drive:.2,rust:.12,pan:0,vol:.8};
+/* Jede der vier Varianten (Schrittwert 1 bis 4) hat eigene Regler, dazu kommt ein Pegel je Spur */
+const DEF={pitch:0,decay:1,drive:.2,rust:.12,pan:0,vol:.8},RNG={pitch:[-12,12],decay:[.3,2.5],drive:[0,1],rust:[0,1],pan:[-1,1],vol:[0,1]};
+const INST0=()=>INST.map(()=>({vol:.8,mute:false,solo:false,v:[null,{...DEF},{...DEF},{...DEF},{...DEF}]}));
 const CH={A:1,a:2,B:3,b:4};const leise=v=>v===2||v===4;const isB=v=>v>=3;
-const PRESETS={
- 'Schrottplatz-Groove':{res:16,swing:.16,sg:16,rows:["A.....a.A.....B.", "....A.......A..a", "A.a.A.a.A.a.A.aB", "..............A.", "...........A....", ".............A..", "...A......B.....", "A.......A.......", "A...............", "........a.......", "........A......b"]},
- 'Swag-Shuffle':{res:16,swing:.64,sg:16,rows:["A..a..A...A..b..", "....A..a.a..A..a", "AaAaAaAaAaAaAaAB", "......a.......B.", "..........a.A...", "...............A", "..A.......B.....", "A.....b.........", "................", "A...............", "A.......A......b"]},
- 'Lazy 8tel-Swing':{res:16,swing:.48,sg:8,rows:["A.......a.A.....", "....A.......B...", "A.a.A.a.A.a.A.a.", "................", "..............a.", "...............A", "......A.........", "A.........b.....", "............B...", "A...............", "A.......A......."]},
- 'Fass-Shuffle (1/8T)':{res:12,swing:0,sg:16,rows:["A.....A..a..", "...A.....A.a", "A.aA.aA.aA.B", "..........B.", "........A...", ".........A..", ".a.....B....", "A.....A.....", "B...........", "......a.....", "A.....A....b"]},
- 'Rohr-Rollen':{res:16,swing:.64,sg:16,rows:["A.....a.A...a...", "....A.......A..a", "A.aaA.aaA.aaA.aB", "................", "..........AaA...", "............AaAa", "..AaA.a...B.AaAb", "A.......b.......", "................", "A...............", "A.......A......b"]},
- 'Leer':{res:16,swing:0,sg:16,rows:Array(NI).fill('................')}};
+/* Werks-Presets: fünf Plätze, einer je HotSpot-Mitglied. Die Codes stehen in js/grooves.js, leer = noch nicht gebaut */
+const NM=5,PK=Array.from({length:NM},(_,i)=>`HotSpot Member ${i+1} Groove`);
 const FXDEF={drive:{on:false,mode:'dist',amt:.35,tone:.7,out:0,mix:1},crush:{on:false,bits:8,mix:.5,out:0},
  filt:{on:false,hp:.15,lp:.8,res:.2,midG:0,midF:.5,midQ:.35,out:0},
  echo:{on:false,time:'1/8.',fb:.35,mix:.25,tone:.6,mod:.15,out:0},
@@ -44,11 +41,10 @@ const parse=rows=>INST.map((_,i)=>[...(rows[i]||'.'.repeat(rows[0].length))].map
 const TK=48,cellOf=(t,N)=>Math.min(N-1,Math.ceil(t*N/TK-.5));
 const toRaw=(pat,N)=>pat.map(row=>{const r=Array(TK).fill(0);row.forEach((v,s)=>{if(v>0)r[s*TK/N]=v;});return r;});
 const fromRaw=(raw,N)=>raw.map(r=>{const o=Array(N).fill(0);r.forEach((v,t)=>{if(v>0&&t*N%TK===0)o[t*N/TK]=v;});r.forEach((v,t)=>{if(v>0){const s=cellOf(t,N);o[s]=o[s]||v;}});return o;});
-const FILL_D=["A.......A.....A.","....A...a.a.AaAa","A.a.A.a.........","................","........A.A.....","............A.A.","..A......B......","A...............","...............A","................","A.......AaAaAaAa"];
-const ARR0=()=>({bars:8,cells:[0,0,0,3,1,1,2,3,-1,-1,-1,-1,-1,-1,-1,-1],
- pre:[],mfx:{filt:{f:.35,res:.35,on:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:[0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0]},hall:{amt:.5,on:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0]}}});
-const fresh0=()=>{const p=PRESETS['Schrottplatz-Groove'];return{inst:INST.map(()=>({...DEF,mute:false,solo:false})),res:p.res,view:'seq',arr:ARR0(),pats:[parse(p.rows),parse(PRESETS['Rohr-Rollen'].rows),parse(PRESETS['Swag-Shuffle'].rows),parse(FILL_D)],cur:0,next:null,bpm:96,swing:p.swing,sg:p.sg,human:.15,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};};
-const fresh=()=>{const s=fresh0();s.pat=s.pats[0];s.names=['Schrottplatz-Groove','Rohr-Rollen','Swag-Shuffle',''];/* Muster je Pattern, leer = eigenes */s.raw=s.pats.map(p=>toRaw(p,s.res));return s;};
+const ARR0=()=>({bars:8,cells:Array(16).fill(-1),
+ pre:[],mfx:{filt:{f:.35,res:.35,on:Array(16).fill(0)},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:Array(16).fill(0)},hall:{amt:.5,on:Array(16).fill(0)}}});
+const fresh=()=>{const s={inst:INST0(),res:16,view:'seq',arr:ARR0(),pats:[0,1,2,3].map(()=>parse(['.'.repeat(16)])),cur:0,next:null,bpm:96,swing:0,sg:16,human:.15,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};
+ s.pat=s.pats[0];s.names=[PK[0],'','',''];/* Preset je Pattern, leer = eigenes */s.raw=s.pats.map(p=>toRaw(p,s.res));return s;};
 let S=fresh();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,9 +111,15 @@ function buildGraph(){const sr=ac.sampleRate;
  /* Pressengeräusche und Gong gehen an Effekten und Kompressoren vorbei direkt zum Ausgang: Safari liefert dort vereinzelt ungültige Werte (NaN), die in Echo, Hall und Kompressor sonst dauerhaft hängen bleiben */
  fx=n();fx.gain.value=.75*S.master;{const pre=n(),sh=ac.createWaveShaper(),N=2049,c=new Float32Array(N);pre.gain.value=.25;for(let i=0;i<N;i++)c[i]=.95*Math.tanh((i*2/(N-1)-1)*4);sh.curve=c;fx.connect(pre).connect(sh).connect(ac.destination);}
  if(!offl){G.watch=ac.createAnalyser();G.watch.fftSize=256;G.lim.connect(G.watch);}
- ins=INST.map(()=>{const inp=n(),sh=ac.createWaveShaper(),g=n(),inq=n(),shq=ac.createWaveShaper(),lo=n(),pn=ac.createStereoPanner?ac.createStereoPanner():null;sh.oversample=shq.oversample='2x';inp.connect(sh).connect(g);/* Ghost Notes: gleiche Sättigung, danach leiser. Davor abgesenkt würde die Sättigung den Unterschied wieder wegdrücken */lo.gain.value=GHOSTV;inq.connect(shq).connect(lo).connect(g);if(pn)g.connect(pn).connect(sum);else g.connect(sum);return{inp,inq,sh,shq,g,pn};});
+ ins=INST.map((_,i)=>{const g=n();g.gain.value=S.inst[i].vol;g.connect(sum);return{g,ch:[]};});
  INST.forEach((_,i)=>applyInst(i));applyFx();}
-function applyInst(i){if(!ac)return;const p=S.inst[i],n=ins[i];n.sh.curve=curve(p.drive);n.shq.curve=curve(p.drive);n.g.gain.setTargetAtTime(p.vol/(1+p.drive*.7),ac.currentTime,.02);if(n.pn)n.pn.pan.setTargetAtTime(p.pan,ac.currentTime,.02);}
+/* Kanal einer Variante: Sättigung → Pegel → Pan → Spur. Entsteht beim ersten Schlag. Ghost Notes werden erst hinter der Sättigung leiser, davor würde sie den Unterschied wegdrücken */
+const istGhost=(i,w)=>leise(w)&&!(VL[i]&&VL[i][w])&&!TON[i];
+const chLev=(i,w)=>{const p=S.inst[i].v[w];return p.vol/.8/(1+p.drive*.7)*(istGhost(i,w)?GHOSTV:1);};
+function chan(i,w){const t=ins[i];if(t.ch[w])return t.ch[w];const p=S.inst[i].v[w],sh=ac.createWaveShaper(),g=ac.createGain(),pn=ac.createStereoPanner?ac.createStereoPanner():null;sh.oversample='2x';sh.curve=curve(p.drive);g.gain.value=chLev(i,w);sh.connect(g);
+ if(pn){pn.pan.value=p.pan;g.connect(pn).connect(t.g);}else g.connect(t.g);return t.ch[w]={sh,g,pn,dr:p.drive};}
+function applyInst(i){if(!ac)return;const n=ins[i],t=ac.currentTime;n.g.gain.setTargetAtTime(S.inst[i].vol,t,.02);
+ n.ch.forEach((c,w)=>{const p=S.inst[i].v[w];if(c.dr!==p.drive){c.dr=p.drive;c.sh.curve=curve(p.drive);}c.g.gain.setTargetAtTime(chLev(i,w),t,.02);if(c.pn)c.pn.pan.setTargetAtTime(p.pan,t,.02);});}
 const P={hp:v=>20*Math.pow(100,v),lp:v=>300*Math.pow(200/3,v),res:f=>.6+f.res*9,midF:v=>150*Math.pow(60,v),midQ:v=>.3*Math.pow(30,v),
  thr:v=>-2-v*40,ratio:v=>1.5+v*18,att:v=>.0005+v*.08,rel:v=>.03+v*.6,make:v=>1+v*2,eTone:v=>800*Math.pow(20,v),damp:v=>1500*Math.pow(12,1-v)};
 let irT=0;
@@ -201,7 +203,7 @@ const VB=[
 const VL={10:{2:(d,t,m,D)=>{noise(d,t,.95,.085*D,'bandpass',3600*m,.7);noise(d,t,.5,.06*D,'highpass',6200,.7);noise(d,t,.6,.07*D,'highpass',2800,.7,crackBuf);}}};
 function hit(i,t,v=1,extra=0,w=1){/* w = Schrittwert 1 bis 4 */
  if(!audio())return;t=t??ac.currentTime+.005;
- const b=isB(w),own=VL[i]&&VL[i][w],gh=leise(w)&&!own&&!TON[i],p=S.inst[i],m=2**((p.pitch+extra)/12),D=p.decay*(gh?GHOSTD:1),g=ac.createGain();g.gain.value=v;g.connect(gh?ins[i].inq:ins[i].inp);
+ const b=isB(w),own=VL[i]&&VL[i][w],gh=istGhost(i,w),p=S.inst[i].v[w],m=2**((p.pitch+extra)/12),D=p.decay*(gh?GHOSTD:1),g=ac.createGain();g.gain.value=v;g.connect(chan(i,w).sh);
  vr=festeFolge(i*2+(b?1:0)+1);
  try{(own||(b?VB:V)[i])(g,t,m,D);if(p.rust>.01)noise(g,t,p.rust*.5,.2*D,'bandpass',1400*m,.7,crackBuf);}finally{vr=Math.random;}}
 function siren(){if(!audio())return;const t=ac.currentTime,f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=1800;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.05);g.gain.setValueAtTime(.12,t+.8);g.gain.exponentialRampToValueAtTime(.0001,t+.9);f.connect(g).connect(fx);
@@ -226,8 +228,8 @@ function flick(){if(!audio())return;const t=ac.currentTime,s=ac.createBufferSour
 
 /* ---------- knobs ---------- */
 const FMT={st:v=>(v>0?'+':'')+v+' HT',pct:v=>Math.round(v*100)+' %',x:v=>v.toFixed(2)+'×',pan:v=>Math.abs(v)<.01?'Mitte':(v<0?'L ':'R ')+Math.round(Math.abs(v)*100),sw:v=>Math.round(v*100)+' %',bits:v=>v+' Bit',hz:v=>v+''};
-function getV(b){const p=b.split('.');if(p[0]==='g')return S[p[1]];if(p[0]==='m')return S.arr.mfx[p[1]][p[2]];if(p[0]==='f')return S.fx[p[1]][p[2]];return S.inst[+p[0].slice(1)][p[1]];}
-function setV(b,v){const p=b.split('.');if(p[0]==='m'){S.arr.mfx[p[1]][p[2]]=v;mParams();mAuto(songBar,0);}else if(p[0]==='g'){S[p[1]]=v;applyFx();if(p[1]==='swing'||p[1]==='human'||p[1]==='swag')renderCells();if(p[1]==='swag')drawWin();}else if(p[0]==='f'){S.fx[p[1]][p[2]]=v;applyFx();drawMini();drawWin();}else{const i=+p[0].slice(1);S.inst[i][p[1]]=v;applyInst(i);}$$(`.knob[data-b="${b}"]`).forEach(renderKnob);}
+function getV(b){const p=b.split('.');if(p[0]==='g')return S[p[1]];if(p[0]==='m')return S.arr.mfx[p[1]][p[2]];if(p[0]==='f')return S.fx[p[1]][p[2]];const n=S.inst[+p[0].slice(1)];return p[2]?n.v[p[1]][p[2]]:n[p[1]];}
+function setV(b,v){const p=b.split('.');if(p[0]==='m'){S.arr.mfx[p[1]][p[2]]=v;mParams();mAuto(songBar,0);}else if(p[0]==='g'){S[p[1]]=v;applyFx();if(p[1]==='swing'||p[1]==='human'||p[1]==='swag')renderCells();if(p[1]==='swag')drawWin();}else if(p[0]==='f'){S.fx[p[1]][p[2]]=v;applyFx();drawMini();drawWin();}else{const i=+p[0].slice(1);if(p[2])S.inst[i].v[p[1]][p[2]]=v;else S.inst[i][p[1]]=v;applyInst(i);}$$(`.knob[data-b="${b}"]`).forEach(renderKnob);}
 function knob(b,label,min,max,def,step,f,sm,out){return `<div class="kn">${label?`<span>${label}</span>`:''}<div class="knob${sm?' sm':''}" data-b="${b}" data-min="${min}" data-max="${max}" data-def="${def}" data-step="${step}" data-f="${f}" role="slider" tabindex="0" aria-label="${label||b}" aria-valuemin="${min}" aria-valuemax="${max}"><i></i></div>${sm&&!out?'':'<output></output>'}</div>`;}
 function renderKnob(el){const v=getV(el.dataset.b),mn=+el.dataset.min,mx=+el.dataset.max;el.style.setProperty('--p',(v-mn)/(mx-mn));el.setAttribute('aria-valuenow',v);const t=FMT[el.dataset.f](v);el.setAttribute('aria-valuetext',t);const o=el.parentElement.querySelector('output');if(o)o.textContent=t;}
 function snap(el,v){const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step;v=Math.min(mx,Math.max(mn,v));return +(Math.round(v/st)*st).toFixed(4);}
@@ -263,10 +265,13 @@ document.addEventListener('pointerdown',e=>{const c=e.target.closest('#grid .cel
 document.addEventListener('pointermove',e=>{if(!paint.has(e.pointerId))return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('#grid .cell');if(!c)return;const[i,s]=c.dataset.c.split('-').map(Number);if(S.pat[i][s]===0)setCell(i,s,1);});
 dragEnd(e=>paint.delete(e.pointerId));
 document.addEventListener('click',e=>{const c=e.target.closest('#grid .cell');if(c&&e.detail===0){const[i,s]=c.dataset.c.split('-').map(Number);setCell(i,s,cyc(S.pat[i][s]));}
- const r=e.target.closest('[data-hit]');if(r){const i=+r.dataset.hit;strike(i);openEditor(i);}
+ const r=e.target.closest('[data-hit]');if(r){const i=+r.dataset.hit,w=nextVar(i);strike(i,w);openEditor(i,w);}
  const m=e.target.closest('[data-mute]');if(m){const i=+m.dataset.mute;S.inst[i].mute=!S.inst[i].mute;m.setAttribute('aria-pressed',S.inst[i].mute);}
  const so=e.target.closest('[data-solo]');if(so){const i=+so.dataset.solo;S.inst[i].solo=!S.inst[i].solo;so.setAttribute('aria-pressed',S.inst[i].solo);}});
-function strike(i,v=.85){hit(i,null,v);flash(i);}
+function strike(i,w=1){hit(i,null,velOf(i,w)*.85,tonOf(i,w),w);flash(i);}
+/* Vorhören: jeder Klick auf den Namen spielt die nächste der vier Varianten. Nach 5 Sekunden Pause oder nach einem anderen Instrument geht es wieder bei 1 los */
+let vor={i:-1,w:0,t:0};
+function nextVar(i){const t=performance.now(),w=vor.i===i&&t-vor.t<5000?vor.w%4+1:1;vor={i,w,t};return w;}
 
 /* raster */
 function toRes(N){const old=S.res;if(N===old)return;S.res=N;S.pats=S.raw.map(r=>fromRaw(r,N));S.pat=S.pats[S.cur];
@@ -278,24 +283,79 @@ $('#resSeg').addEventListener('click',e=>{const b=e.target.closest('[data-res]')
 $('#swGrid').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(b){S.sg=+b.dataset.sg;renderRes();renderCells();}});
 
 /* presets */
-const PK=Object.keys(PRESETS);const sel={_v:'',get value(){return this._v},set value(v){this._v=v;const d=$('#vfd');d.innerHTML='<span></span>';const s=d.firstChild;s.textContent=(v||'Eigenes Muster').toUpperCase();d.classList.remove('run');requestAnimationFrame(()=>{const over=s.scrollWidth-d.clientWidth+20;if(over>0&&!reduce()){d.style.setProperty('--run',(-over)+'px');d.classList.add('run');}});}};
+const sel={_v:'',get value(){return this._v},set value(v){this._v=v;const d=$('#vfd');d.innerHTML='<span></span>';const s=d.firstChild;s.textContent=(v||'Eigenes Muster').toUpperCase();d.classList.remove('run');requestAnimationFrame(()=>{const over=s.scrollWidth-d.clientWidth+20;if(over>0&&!reduce()){d.style.setProperty('--run',(-over)+'px');d.classList.add('run');}});}};
 $('#pPrev').addEventListener('click',()=>{const i=PK.indexOf(sel.value);loadPreset(PK[(i<0?0:i-1+PK.length)%PK.length]);});
 $('#pNext').addEventListener('click',()=>{const i=PK.indexOf(sel.value);loadPreset(PK[(i+1)%PK.length]);});
 const setName=n=>{S.names[S.cur]=n;if(sel.value!==n)sel.value=n;};
-function loadPreset(k){const p=PRESETS[k];toRes(p.res);S.swing=p.swing;S.sg=p.sg;setPat(parse(p.rows));renderPats();renderRes();renderGrid();$$('.knob[data-b="g.swing"]').forEach(renderKnob);setName(k);}
-$('#clear').addEventListener('click',()=>{setPat(S.pat.map(r=>r.map(()=>0)));renderPats();renderCells();setName('');});
-$('#dice').addEventListener('click',()=>{const N=S.res,bl=N/4,dens=[.22,.14,.45,.1,.12,.1,.2,.16,.04,.05,.08],pick=()=>{const r=Math.random();return r<.45?1:r<.7?2:r<.88?3:4;};
+function loadPreset(k){keep();applyGroove(readGroove(grooveCode(PK.indexOf(k)+1))||{});setName(k);mark();}
+
+/* ---------- Grooves: sichern, teilen, laden ----------
+   Ein Groove ist ein Pattern samt Raster, Tempo, Feel, Klangeinstellungen und Effekten. Gespeichert wird nur, was vom Grundzustand abweicht, als kurzer Code (JSON in Base64). Derselbe Code steckt im Link, im Gerätespeicher und in js/grooves.js */
+const LS={get(k){try{return localStorage.getItem('tcd.'+k);}catch(e){return null;}},set(k,v){try{if(v===null)localStorage.removeItem('tcd.'+k);else localStorage.setItem('tcd.'+k,v);return true;}catch(e){return false;}}};
+const grooveCode=m=>LS.get('g'+m)||(window.TC_GROOVES||[])[m-1]||'';
+const ZCH='.AaBb',num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
+const diff=(o,d)=>{const r={};Object.keys(d).forEach(k=>{if(o[k]!==d[k])r[k]=o[k];});return Object.keys(r).length?r:null;};
+function makeGroove(m){const o={v:1,m,r:S.res,t:S.bpm,w:S.swing,g:S.sg,h:S.human,s:S.swag,p:S.pat.map(r=>r.map(v=>ZCH[v]).join(''))},i={},f={};
+ if(S.lean.some((v,k)=>v!==LEAN0[k]))o.l=S.lean;
+ S.inst.forEach((n,k)=>{const e={};if(n.vol!==.8)e.vol=n.vol;if(n.mute)e.mute=1;for(let w=1;w<5;w++){const d=diff(n.v[w],DEF);if(d)e[w]=d;}if(Object.keys(e).length)i[k]=e;});
+ Object.keys(FXDEF).forEach(k=>{const d=diff(S.fx[k],FXDEF[k]);if(d)f[k]=d;});
+ if(Object.keys(i).length)o.i=i;if(Object.keys(f).length)o.f=f;
+ return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+/* Liest einen Code. Links kommen von außen: nur bekannte Werte in erlaubten Grenzen übernehmen, sonst null */
+function readGroove(c){if(!c)return null;try{const o=JSON.parse(atob(c.replace(/-/g,'+').replace(/_/g,'/')));if(!o||o.v!==1||![8,12,16,24].includes(o.r)||!Array.isArray(o.p))return null;
+ const q={m:Math.round(num(o.m,1,NM,1)),r:o.r,t:num(o.t,60,200,96),w:num(o.w,0,1,0),g:o.g===8?8:16,h:num(o.h,0,1,.15),s:num(o.s,-1,1,0),p:INST.map((_,i)=>String(o.p[i]||'').slice(0,o.r).padEnd(o.r,'.'))};
+ q.l=LEAN0.map((d,i)=>o.l&&[-1,0,1].includes(o.l[i])?o.l[i]:d);
+ q.i=INST0();q.i.forEach((n,i)=>{const e=o.i&&o.i[i];if(!e)return;n.vol=num(e.vol,0,1,.8);n.mute=!!e.mute;for(let w=1;w<5;w++)if(e[w])Object.keys(DEF).forEach(k=>{n.v[w][k]=num(e[w][k],...RNG[k],DEF[k]);});});
+ q.f=JSON.parse(JSON.stringify(FXDEF));Object.keys(FXDEF).forEach(k=>{const e=o.f&&o.f[k],z=q.f[k],W=WIN[k],M=MODES[k];if(!e)return;if('on'in e)z.on=!!e.on;W.k.forEach(a=>{z[a[0]]=num(e[a[0]],a[2],a[3],z[a[0]]);});if(M&&M.opts.some(x=>x[0]===e[M.key]))z[M.key]=e[M.key];(W.sel||[]).forEach(([key,,op])=>{if(op.includes(e[key]))z[key]=e[key];});});
+ return q;}catch(e){return null;}}
+function applyGroove(q){toRes(q.r||16);S.swing=q.w||0;S.sg=q.g||16;S.human=q.h??.15;S.swag=q.s||0;S.lean=q.l||[...LEAN0];S.inst=q.i||INST0();S.fx=q.f||JSON.parse(JSON.stringify(FXDEF));setPat(parse(q.p||['.'.repeat(S.res)]));setBpm(q.t||96);
+ INST.forEach((_,i)=>applyInst(i));renderPats();renderRes();renderGrid();renderFx();if(curEd>=0)openEditor(curEd,curW);$$('.knob').forEach(renderKnob);drawWin();}
+/* Sicherheitsnetz: Der letzte selbst gebaute Stand (alle Pattern, Klang, Arrangement) bleibt auf dem Gerät und lässt sich nach Neuladen, Presse oder Preset-Wechsel zurückholen */
+let BASE='',PREV=LS.get('last');
+const stand=()=>{const{res,raw,cur,names,bpm,swing,sg,human,swag,lean,master,inst,fx,arr}=S;return JSON.stringify({res,raw,cur,names,bpm,swing,sg,human,swag,lean,master,inst,fx,arr});};
+const mark=()=>{BASE=stand();};
+function keep(){const s=stand();if(s===BASE||!S.raw.some(p=>p.some(r=>r.some(v=>v>0))))return;PREV=s;LS.set('last',s);}
+function autoSave(){const s=stand();if(!crushing&&s!==BASE&&S.raw.some(p=>p.some(r=>r.some(v=>v>0))))LS.set('last',s);}
+setInterval(autoSave,4000);addEventListener('pagehide',autoSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave();});
+function restore(){if(!PREV)return false;let d;try{d=JSON.parse(PREV);}catch(e){return false;}if(playing)stop();keep();S=Object.assign(fresh(),d);S.pats=S.raw.map(r=>fromRaw(r,S.res));S.pat=S.pats[S.cur];initAll();mark();return true;}
+/* Fenster „Groove sichern“ */
+let grM=1;const grMsg=t=>{$('#grMsg').textContent=t;};
+const grHas=()=>S.pat.some(r=>r.some(v=>v>0));
+function grRender(){$$('#grSlot button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.m===grM));$('#grReset').disabled=!LS.get('g'+grM);$('#grBack').disabled=!PREV;const leer=!grHas();['#grSave','#grShare','#grCopy'].forEach(k=>{$(k).disabled=leer;});}
+const grInfo=()=>grMsg(grHas()?`Pattern ${'ABCD'[S.cur]} · ${S.bpm} BPM wird Member ${grM}`:'Das Pattern ist noch leer. Bau erst einen Groove.');
+const grLink=()=>location.href.split('#')[0]+'#g='+makeGroove(grM);
+function grOpen(){const k=PK.indexOf(S.names[S.cur]);if(k>=0)grM=k+1;$('#grIn').value='';$('#grShare').hidden=!navigator.share;grRender();grInfo();$('#grWin').hidden=false;$('#grClose').focus({preventScroll:true});}
+function grClose(){$('#grWin').hidden=true;$('#grOpen').focus({preventScroll:true});}
+function openCode(txt){const s=String(txt).replace(/\s+/g,''),m=s.match(/[#&]g=([\w-]+)/)||s.match(/^([\w-]{20,})$/),q=m&&readGroove(m[1]);if(!q)return 0;keep();applyGroove(q);setName(PK[q.m-1]);mark();return q.m;}
+$('#grOpen').addEventListener('click',grOpen);$('#grClose').addEventListener('click',grClose);
+$('#grSlot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){grM=+b.dataset.m;grRender();grInfo();}});
+$('#grSave').addEventListener('click',()=>{if(!LS.set('g'+grM,makeGroove(grM))){grMsg('Dieses Gerät lässt das Speichern nicht zu. Nimm den Link.');return;}setName(PK[grM-1]);mark();grRender();grMsg(`Gespeichert als Member ${grM}, nur auf diesem Gerät.`);});
+$('#grCopy').addEventListener('click',async()=>{const l=grLink();try{await navigator.clipboard.writeText(l);grMsg('Link kopiert. Jetzt in eine Nachricht einfügen.');}catch(e){const f=$('#grIn');f.value=l;f.focus();f.select();grMsg('Link steht im Feld unten. Dort markieren und kopieren.');}});
+$('#grShare').addEventListener('click',async()=>{try{await navigator.share({title:PK[grM-1],url:grLink()});grMsg('Link geteilt.');}catch(e){if(!e||e.name!=='AbortError')grMsg('Teilen geht hier nicht. Nimm „Link kopieren“.');}});
+$('#grLoad').addEventListener('click',()=>{const m=openCode($('#grIn').value);if(m){grM=m;$('#grIn').value='';grRender();grMsg(`Groove von Member ${m} geladen, in Pattern ${'ABCD'[S.cur]}.`);}else grMsg('Das ist kein vollständiger Groove-Link.');});
+$('#grReset').addEventListener('click',()=>{LS.set('g'+grM,null);grRender();grMsg(`Eigene Fassung gelöscht. Platz ${grM} spielt wieder den mitgelieferten Groove.`);});
+$('#grBack').addEventListener('click',()=>{const ok=restore();grRender();grMsg(ok?'Letzter Stand ist wieder da.':'Da ließ sich nichts zurückholen.');});
+$('#grWin').addEventListener('click',e=>{if(e.target.id==='grWin')grClose();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#grWin').hidden)grClose();});
+/* Start: Platz 1, oder der Groove aus dem Link */
+function startGroove(){BASE=stand();applyGroove(readGroove(grooveCode(1))||{});setName(PK[0]);mark();fromHash();}
+function fromHash(){if(!/^#g=/.test(location.hash))return;openCode(location.hash);history.replaceState(null,'',location.href.split('#')[0]);}
+addEventListener('hashchange',fromHash);
+$('#clear').addEventListener('click',()=>{keep();setPat(S.pat.map(r=>r.map(()=>0)));renderPats();renderCells();setName('');});
+$('#dice').addEventListener('click',()=>{keep();const N=S.res,bl=N/4,dens=[.22,.14,.45,.1,.12,.1,.2,.16,.04,.05,.08],pick=()=>{const r=Math.random();return r<.45?1:r<.7?2:r<.88?3:4;};
  setPat(dens.map((d,i)=>Array.from({length:N},(_,s)=>i===0&&s===0?1:i===1&&(s===bl||s===3*bl)?1:Math.random()<d*Math.min(1,16/N)*(s%bl===0?1.6:1)?pick():0)));renderPats();renderCells();setName('');});
 
 /* track editor */
-let curEd=-1;
-function openEditor(i){curEd=i;const n=INST[i],b='i'+i,ed=$('#editor');
- ed.innerHTML=`<div><h3>${esc(n.name)}</h3><span class="bname"><i class="dA"></i>A ${esc(n.a||'Standard')} <i class="dB"></i>B ${esc(n.b)}</span></div>
+let curEd=-1,curW=1;
+const varName=(i,w)=>{const n=INST[i],a=isB(w)?n.b:n.a||'Standard';return i===10&&!isB(w)?(w===1?'Swoosh':'Sch'):leise(w)?a+(TON[i]?' 2':' leise'):a;};
+function openEditor(i,w=1){curEd=i;curW=w;const n=INST[i],b='i'+i+'.'+w,ed=$('#editor');
+ ed.innerHTML=`<div class="edhead"><h3>${esc(n.name)}</h3><div class="vsel" role="radiogroup" aria-label="Variante">${[1,2,3,4].map(k=>`<button role="radio" data-var="${k}" aria-checked="${k===w}"><i class="${lvClass(k)}"></i>${k} ${esc(varName(i,k))}</button>`).join('')}</div><button class="btn" id="edAll" title="Einstellungen dieser Variante auf alle vier übertragen">Auf alle 4</button><button class="btn" id="edClose">Schließen</button></div>
  <div class="knobs">${knob(b+'.pitch','Tonhöhe',-12,12,0,1,'st',1,1)}${knob(b+'.decay','Ausklang',.3,2.5,1,.01,'x',1,1)}${knob(b+'.drive','Zerre',0,1,.2,.01,'pct',1,1)}${knob(b+'.rust','Rost',0,1,.12,.01,'pct',1,1)}${knob(b+'.pan','Pan',-1,1,0,.01,'pan',1,1)}${knob(b+'.vol','Pegel',0,1,.8,.01,'pct',1,1)}</div>
- <button class="btn" id="edClose">Schließen</button>
  <div class="src">Klang: Platzhalter · Original-Sample von <svg viewBox="0 0 515 194" role="img" aria-label="HotSpot"><use href="#hs"/></svg> folgt</div>`;
  ed.hidden=false;ed.querySelectorAll('.knob').forEach(renderKnob);$$('.rn').forEach(r=>r.classList.toggle('sel',r.id==='rn'+i));
  $('#edClose').addEventListener('click',closeDetail);}
+$('#editor').addEventListener('click',e=>{const v=e.target.closest('[data-var]');if(v){const i=curEd,w=+v.dataset.var;strike(i,w);vor={i,w,t:performance.now()};openEditor(i,w);$(`#editor [data-var="${w}"]`).focus({preventScroll:true});return;}
+ if(e.target.closest('#edAll')){const q=S.inst[curEd].v;for(let w=1;w<5;w++)if(w!==curW)q[w]={...q[curW]};applyInst(curEd);}});
 function closeDetail(){curEd=-1;$('#editor').hidden=true;$('#editor').innerHTML='';$$('.rn.sel').forEach(r=>r.classList.remove('sel'));}
 
 /* fx corner */
@@ -500,7 +560,7 @@ function showScrapped(){const sc=$('#scrapped');sc.hidden=false;sc.animate([{opa
 $('#reopen').addEventListener('click',async()=>{if(window.Press3D&&Press3D.cur&&!reopening){reopening=true;$('#scrapped').hidden=true;try{await Press3D.exit(SND);}catch(e){}reopening=false;}else if(reopening)return;
  const plug=$('#plug'),cw=$('#cubeW');
  [plug,cw].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));cw.hidden=true;$('#scrapped').hidden=true;plug.classList.remove('crumple');cancelAnimationFrame(knitRaf);$('#knitD').setAttribute('scale','0');$('#plug .crum').style.opacity='';plug.style.opacity='';$('#stage').style.minHeight='';plug.style.visibility='';document.body.classList.remove('void');if(window.Press3D)Press3D.dispose();scrollTo(0,0);
- ghostStop();S=fresh();initAll();
+ ghostStop();keep();S=fresh();initAll();startGroove();
  demoLeft=DEMO_MS;lastTick=performance.now();crushing=false;renderDemo();
  if(!reduce())plug.animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});});
 
@@ -623,7 +683,7 @@ $('#expClose').addEventListener('click',exClose);$('#expGo').addEventListener('c
 $('#expWin').addEventListener('click',e=>{if(e.target.id==='expWin'){exClose();return;}const b=e.target.closest('.seg button');if(!b||EX.busy)return;const g=b.parentElement;[...g.children].forEach(x=>x.setAttribute('aria-checked',x===b));EX[g.id==='expFmt'?'fmt':'end']=b.dataset.v;exReset();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#expWin').hidden)exClose();});
 function initAll(){S.view='arr';setView('seq');renderPats();closeWin();INST.forEach((_,i)=>applyInst(i));applyFx();mParams();setBpm(S.bpm);renderRes();closeDetail();renderGrid();renderFx();sel.value=S.names[S.cur];$$('.knob').forEach(renderKnob);}
-initAll();renderDemo();addEventListener('resize',()=>{drawMini();drawWin();});if(document.fonts)document.fonts.ready.then(()=>{drawMini();});
+initAll();startGroove();renderDemo();addEventListener('resize',()=>{drawMini();drawWin();});if(document.fonts)document.fonts.ready.then(()=>{drawMini();});
 
 /* ---------- Laden: Schriften, Texturen vorrendern, Bilder dekodieren, Audio vorbereiten ---------- */
 async function bootUp(){const bar=$('#bootBar'),edge=$('#bootEdge'),pct=$('#bootPct'),box=$('#boot'),X0=20,W=527,t0=performance.now(),MIN=reduce()?400:2600;let real=0,shown=0,fin=false;

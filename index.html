@@ -60,14 +60,14 @@
     <button class="play" id="play" aria-label="Abspielen"><span class="on"></span><svg viewBox="0 0 24 24" id="playIco"><path d="M6 4L20 12L6 20Z"/></svg></button>
     <div class="bpm"><span class="tg">Tempo</span><button id="bpmDn" aria-label="Tempo runter">−</button><input class="vfdin" id="bpm" type="number" min="60" max="200" value="96" inputmode="numeric" aria-label="Tempo in BPM"><button id="bpmUp" aria-label="Tempo hoch">+</button></div>
     <div id="mKnob"></div>
-    <div class="vfdbox"><button class="vbtn" id="pPrev" aria-label="Vorheriges Muster"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1L2 5L7 9Z"/></svg></button><div class="vfd" id="vfd" aria-live="polite">SCHROTTPLATZ-GROOVE</div><button class="vbtn" id="pNext" aria-label="Nächstes Muster"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1L8 5L3 9Z"/></svg></button></div>
+    <div class="vfdbox"><button class="vbtn" id="pPrev" aria-label="Vorheriges Preset"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1L2 5L7 9Z"/></svg></button><div class="vfd" id="vfd" aria-live="polite">HOTSPOT MEMBER 1 GROOVE</div><button class="vbtn" id="pNext" aria-label="Nächstes Preset"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1L8 5L3 9Z"/></svg></button></div>
     <button class="btn" id="dice">Würfeln</button><button class="btn" id="clear">Leeren</button>
     <button class="stopsign" id="stopSign" aria-label="Stopp – mit Gong">
      <span class="sgn"></span><span class="hat"></span></button>
    </section>
 
    <section class="seq rv6" aria-label="Step-Sequencer">
-    <div class="pats" id="pats" role="group" aria-label="Pattern"><div class="vtabs" role="group" aria-label="Ansicht"><button data-view="seq" aria-pressed="true">Step Sequencer</button><button data-view="arr" aria-pressed="false">Arrangement</button></div><span class="tg">Pattern</span><button data-pat="0" aria-pressed="true">A</button><button data-pat="1" aria-pressed="false">B</button><button data-pat="2" aria-pressed="false">C</button><button data-pat="3" aria-pressed="false">D</button><small class="pnote">Wechsel beim Abspielen am Taktende</small></div>
+    <div class="pats" id="pats" role="group" aria-label="Pattern"><div class="vtabs" role="group" aria-label="Ansicht"><button data-view="seq" aria-pressed="true">Step Sequencer</button><button data-view="arr" aria-pressed="false">Arrangement</button></div><span class="tg">Pattern</span><button data-pat="0" aria-pressed="true">A</button><button data-pat="1" aria-pressed="false">B</button><button data-pat="2" aria-pressed="false">C</button><button data-pat="3" aria-pressed="false">D</button><small class="pnote">Wechsel beim Abspielen am Taktende</small><button class="btn" id="grOpen">Groove sichern</button></div>
     <div class="scroll"><div class="grid" id="grid"></div></div>
     <div class="tools">
      <div class="tgroup"><span class="tg">Raster</span><div class="seg" id="resSeg" role="radiogroup" aria-label="Raster">
@@ -129,11 +129,20 @@
   <audio id="expAudio" controls hidden></audio>
   <div class="expbtn"><button class="btn hot" id="expGo">Arrangement bouncen</button><button class="btn hot" id="expSave" hidden>Datei speichern</button></div>
  </div></div>
+ <div class="fxwin" id="grWin" hidden><div class="fxwbox rv6 expbox" role="dialog" aria-modal="true" aria-labelledby="grT">
+  <header><h3 id="grT">Groove sichern</h3><span class="sp"></span><button class="btn" id="grClose">Schließen</button></header>
+  <div class="exprow"><span class="tg">Member</span><div class="seg" id="grSlot" role="radiogroup" aria-label="HotSpot Member"><button role="radio" data-m="1">1</button><button role="radio" data-m="2">2</button><button role="radio" data-m="3">3</button><button role="radio" data-m="4">4</button><button role="radio" data-m="5">5</button></div></div>
+  <div class="expvfd" id="grMsg" role="status" aria-live="polite"></div>
+  <div class="expbtn"><button class="btn hot" id="grSave">Speichern</button><button class="btn hot" id="grShare">Link teilen</button><button class="btn hot" id="grCopy">Link kopieren</button></div>
+  <div class="exprow grin"><input id="grIn" type="text" placeholder="Groove-Link hier einfügen" aria-label="Groove-Link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="grLoad">Laden</button></div>
+  <div class="expbtn klein"><button class="btn" id="grBack">Letzten Stand zurückholen</button><button class="btn" id="grReset">Eigene Fassung löschen</button></div>
+ </div></div>
  <div class="fxwin" id="fxwin" hidden><div class="fxwbox rv6" role="dialog" aria-modal="true" aria-labelledby="fxwT">
      <header><button class="lamp" id="fxwOn" aria-pressed="false" aria-label="Effekt an/aus"></button><h3 id="fxwT"></h3><div class="seg" id="fxwModes" role="radiogroup" aria-label="Typ"></div><span class="sp"></span><button class="btn" id="fxwClose">Schließen</button></header>
      <div id="fxwBody"></div></div>
 </div></div>
 
+<script src="js/grooves.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@ const toRaw=(pat,N)=>pat.map(row=>{const r=Array(TK).fill(0);row.forEach((v,s)=>
 const fromRaw=(raw,N)=>raw.map(r=>{const o=Array(N).fill(0);r.forEach((v,t)=>{if(v>0&&t*N%TK===0)o[t*N/TK]=v;});r.forEach((v,t)=>{if(v>0){const s=cellOf(t,N);o[s]=o[s]||v;}});return o;});
 const ARR0=()=>({bars:8,cells:Array(16).fill(-1),
  pre:[],mfx:{filt:{f:.35,res:.35,on:Array(16).fill(0)},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:Array(16).fill(0)},hall:{amt:.5,on:Array(16).fill(0)}}});
-const fresh=()=>{const s={inst:INST0(),res:16,view:'seq',arr:ARR0(),pats:[0,1,2,3].map(()=>parse(['.'.repeat(16)])),cur:0,next:null,bpm:96,swing:0,sg:16,human:.15,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};
+const fresh=()=>{const s={inst:INST0(),res:16,view:'seq',arr:ARR0(),pats:[0,1,2,3].map(()=>parse(['.'.repeat(16)])),cur:0,next:null,bpm:96,swing:0,sg:16,human:.15,hs:0,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};
  s.pat=s.pats[0];s.names=[PK[0],'','',''];/* Preset je Pattern, leer = eigenes */s.raw=s.pats.map(p=>toRaw(p,s.res));return s;};
 let S=fresh();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,12 +62,13 @@ function driveFn(mode,a){
  const k=a*50+.01;return x=>(1+k)*x/(1+k*Math.abs(x));}
 function driveCurve(mode,a){const n=2049,c=new Float32Array(n),f=driveFn(mode,a);for(let i=0;i<n;i++)c[i]=f(i*2/(n-1)-1);return c;}
 /* Hallfahnen: Hall, Room, Spring */
-function makeIR(type,size,sr){
+/* Rauschen und Hallfahne kommen aus festen Zufallsfolgen: Jeder Start und jeder Bounce klingt gleich */
+function makeIR(type,size,sr){const zf=festeFolge(4711);
  const len=type==='room'?.25+size*.9:type==='spring'?1+size*2.4:1.2+size*3.3,N=Math.floor(sr*len),b=ac?ac.createBuffer(2,N,sr):null,env=new Float32Array(120);
  for(let c=0;c<2;c++){const d=b?b.getChannelData(c):new Float32Array(N);
-  if(type==='hall'){for(let i=0;i<N;i++){const p=i/N;d[i]=(Math.random()*2-1)*Math.pow(1-p,3)*Math.min(1,i/(sr*.02));}}
-  else if(type==='room'){for(let i=0;i<N;i++){const p=i/N;d[i]=(Math.random()*2-1)*Math.exp(-p*6);}for(let k=0;k<9;k++){const at=Math.floor(sr*(.004+Math.random()*.045));if(at<N)d[at]+=(Math.random()<.5?-1:1)*(.9-k*.08);}}
-  else{const per=sr*(.028+c*.004);for(let i=0;i<N;i++)d[i]=(Math.random()*2-1)*.05*Math.exp(-i/N*4);
+  if(type==='hall'){for(let i=0;i<N;i++){const p=i/N;d[i]=(zf()*2-1)*Math.pow(1-p,3)*Math.min(1,i/(sr*.02));}}
+  else if(type==='room'){for(let i=0;i<N;i++){const p=i/N;d[i]=(zf()*2-1)*Math.exp(-p*6);}for(let k=0;k<9;k++){const at=Math.floor(sr*(.004+zf()*.045));if(at<N)d[at]+=(zf()<.5?-1:1)*(.9-k*.08);}}
+  else{const per=sr*(.028+c*.004);for(let i=0;i<N;i++)d[i]=(zf()*2-1)*.05*Math.exp(-i/N*4);
    for(let s=0;s*per<N;s++){const st=Math.floor(s*per),amp=Math.pow(.86,s);for(let j=0;j<sr*.024&&st+j<N;j++){const tt=j/sr,f=3600-tt/.024*3100;d[st+j]+=Math.sin(2*Math.PI*f*tt*.5)*amp*.55*(1-j/(sr*.024));}}}
   if(c===0)for(let k=0;k<120;k++){let m=0;const a=Math.floor(k/120*N),z=Math.floor((k+1)/120*N);for(let i=a;i<z;i+=4)m=Math.max(m,Math.abs(d[i]));env[k]=m;}}
  return{buf:b,env};}
@@ -79,8 +80,8 @@ function audio(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
  ac=new AC();buildGraph();return ac;}
 function buildGraph(){const sr=ac.sampleRate;
- noiseBuf=ac.createBuffer(1,sr*2,sr);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
- crackBuf=ac.createBuffer(1,sr*2,sr);{const d=crackBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()<.015?(Math.random()*2-1):0)+(Math.random()*2-1)*.08;}
+ noiseBuf=ac.createBuffer(1,sr*2,sr);{const zf=festeFolge(815),d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=zf()*2-1;}
+ crackBuf=ac.createBuffer(1,sr*2,sr);{const zf=festeFolge(915),d=crackBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(zf()<.015?(zf()*2-1):0)+(zf()*2-1)*.08;}
  const n=()=>ac.createGain(),bq=t=>{const f=ac.createBiquadFilter();f.type=t;return f;};
  sum=n();
  G.dDry=n();G.dDl=n();G.dDl.gain.value=.125;G.dLin=ac.createWaveShaper();G.dLin.oversample='4x';G.dLin.curve=new Float32Array([-1,1]);G.dDr=n();G.dDr.gain.value=8;G.dPre=bq('highpass');G.dIn=n();G.dSh=ac.createWaveShaper();G.dSh.oversample='4x';G.dTone=bq('lowpass');G.dOut=n();G.dWet=n();G.dMix=n();
@@ -236,10 +237,12 @@ function snap(el,v){const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.s
 /* Jeder Finger dreht nur den Regler, den er angefasst hat */
 const kd=new Map(),dragEnd=f=>['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,f));
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.knob');if(!el)return;e.preventDefault();if([...kd.values()].some(k=>k.el===el))return;el.setPointerCapture(e.pointerId);kd.set(e.pointerId,{el,y:e.clientY,v:getV(el.dataset.b)});});
-document.addEventListener('pointermove',e=>{const k=kd.get(e.pointerId);if(!k)return;const el=k.el,r=+el.dataset.max-+el.dataset.min;setV(el.dataset.b,snap(el,k.v+(k.y-e.clientY)/160*r*(e.shiftKey?.2:1)));});
+document.addEventListener('pointermove',e=>{const k=kd.get(e.pointerId);if(!k)return;const el=k.el,r=+el.dataset.max-+el.dataset.min;const v=snap(el,k.v+(k.y-e.clientY)/160*r*(e.shiftKey?.2:1));if(el.dataset.b==='g.human'&&!k.neu&&v!==getV('g.human')){k.neu=true;wurf();}setV(el.dataset.b,v);});
 dragEnd(e=>kd.delete(e.pointerId));
+/* Humanize würfelt einmal, sobald man das Rad neu anfasst und dreht. Danach bleibt der Wurf fest: im Loop, im Groove-Link, beim Zurückholen und im Bounce */
+let wurfT=0;function wurf(){S.hs=1+Math.floor(Math.random()*999999);}
 document.addEventListener('dblclick',e=>{const el=e.target.closest('.knob');if(el)setV(el.dataset.b,+el.dataset.def);});
-document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.knob');if(!el)return;const st=+el.dataset.step,d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();setV(el.dataset.b,snap(el,getV(el.dataset.b)+d*st*(e.shiftKey?5:1)));}},true);
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.knob');if(!el)return;const st=+el.dataset.step,d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();if(el.dataset.b==='g.human'){const t=performance.now();if(t-wurfT>1500)wurf();wurfT=t;}setV(el.dataset.b,snap(el,getV(el.dataset.b)+d*st*(e.shiftKey?5:1)));}},true);
 $('#swingKnob').innerHTML=knob('g.swing','',0,1,0,.01,'sw',1,1);
 $('#feelKnobs').innerHTML=knob('g.human','',0,1,0,.01,'pct',1,1);$('#swagKnob').innerHTML=knob('g.swag','',-1,1,0,.01,'bi',1,1);
 $('#mKnob').innerHTML='<span class="tg">Master</span>'+knob('g.master','',0,1,.8,.01,'pct',1,1);
@@ -296,23 +299,23 @@ const grooveCode=m=>m>0&&LS.get('g'+m)||(window.TC_GROOVES||[])[m]||'';
 const ZCH='.AaBb',num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
 const diff=(o,d)=>{const r={};Object.keys(d).forEach(k=>{if(o[k]!==d[k])r[k]=o[k];});return Object.keys(r).length?r:null;};
 function makeGroove(m){const o={v:1,m,r:S.res,t:S.bpm,w:S.swing,g:S.sg,h:S.human,s:S.swag,p:S.pat.map(r=>r.map(v=>ZCH[v]).join(''))},i={},f={};
- if(S.lean.some((v,k)=>v!==LEAN0[k]))o.l=S.lean;
+ if(S.hs)o.x=S.hs;if(S.lean.some((v,k)=>v!==LEAN0[k]))o.l=S.lean;
  S.inst.forEach((n,k)=>{const e={};if(n.vol!==.8)e.vol=n.vol;if(n.mute)e.mute=1;for(let w=1;w<5;w++){const d=diff(n.v[w],DEF);if(d)e[w]=d;}if(Object.keys(e).length)i[k]=e;});
  Object.keys(FXDEF).forEach(k=>{const d=diff(S.fx[k],FXDEF[k]);if(d)f[k]=d;});
  if(Object.keys(i).length)o.i=i;if(Object.keys(f).length)o.f=f;
  return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 /* Liest einen Code. Links kommen von außen: nur bekannte Werte in erlaubten Grenzen übernehmen, sonst null */
 function readGroove(c){if(!c)return null;try{const o=JSON.parse(atob(c.replace(/-/g,'+').replace(/_/g,'/')));if(!o||o.v!==1||![8,12,16,24].includes(o.r)||!Array.isArray(o.p))return null;
- const q={m:Math.round(num(o.m,0,NM,1)),r:o.r,t:num(o.t,60,200,96),w:num(o.w,0,1,0),g:o.g===8?8:16,h:num(o.h,0,1,.15),s:num(o.s,-1,1,0),p:INST.map((_,i)=>String(o.p[i]||'').slice(0,o.r).padEnd(o.r,'.'))};
+ const q={m:Math.round(num(o.m,0,NM,1)),r:o.r,t:num(o.t,60,200,96),w:num(o.w,0,1,0),g:o.g===8?8:16,h:num(o.h,0,1,.15),x:Math.round(num(o.x,0,999999,0)),s:num(o.s,-1,1,0),p:INST.map((_,i)=>String(o.p[i]||'').slice(0,o.r).padEnd(o.r,'.'))};
  q.l=LEAN0.map((d,i)=>o.l&&[-1,0,1].includes(o.l[i])?o.l[i]:d);
  q.i=INST0();q.i.forEach((n,i)=>{const e=o.i&&o.i[i];if(!e)return;n.vol=num(e.vol,0,1,.8);n.mute=!!e.mute;for(let w=1;w<5;w++)if(e[w])Object.keys(DEF).forEach(k=>{n.v[w][k]=num(e[w][k],...RNG[k],DEF[k]);});});
  q.f=JSON.parse(JSON.stringify(FXDEF));Object.keys(FXDEF).forEach(k=>{const e=o.f&&o.f[k],z=q.f[k],W=WIN[k],M=MODES[k];if(!e)return;if('on'in e)z.on=!!e.on;W.k.forEach(a=>{z[a[0]]=num(e[a[0]],a[2],a[3],z[a[0]]);});if(M&&M.opts.some(x=>x[0]===e[M.key]))z[M.key]=e[M.key];(W.sel||[]).forEach(([key,,op])=>{if(op.includes(e[key]))z[key]=e[key];});});
  return q;}catch(e){return null;}}
-function applyGroove(q){toRes(q.r||16);S.swing=q.w||0;S.sg=q.g||16;S.human=q.h??.15;S.swag=q.s||0;S.lean=q.l||[...LEAN0];S.inst=q.i||INST0();S.fx=q.f||JSON.parse(JSON.stringify(FXDEF));setPat(parse(q.p||['.'.repeat(S.res)]));setBpm(q.t||96);
+function applyGroove(q){toRes(q.r||16);S.swing=q.w||0;S.sg=q.g||16;S.human=q.h??.15;S.hs=q.x||0;S.swag=q.s||0;S.lean=q.l||[...LEAN0];S.inst=q.i||INST0();S.fx=q.f||JSON.parse(JSON.stringify(FXDEF));setPat(parse(q.p||['.'.repeat(S.res)]));setBpm(q.t||96);
  INST.forEach((_,i)=>applyInst(i));renderPats();renderRes();renderGrid();renderFx();if(curEd>=0)openEditor(curEd,curW);$$('.knob').forEach(renderKnob);drawWin();}
 /* Sicherheitsnetz: Der letzte selbst gebaute Stand (alle Pattern, Klang, Arrangement) bleibt auf dem Gerät und lässt sich nach Neuladen, Presse oder Preset-Wechsel zurückholen */
 let BASE='',PREV=LS.get('last');
-const stand=()=>{const{res,raw,cur,names,bpm,swing,sg,human,swag,lean,master,inst,fx,arr}=S;return JSON.stringify({res,raw,cur,names,bpm,swing,sg,human,swag,lean,master,inst,fx,arr});};
+const stand=()=>{const{res,raw,cur,names,bpm,swing,sg,human,hs,swag,lean,master,inst,fx,arr}=S;return JSON.stringify({res,raw,cur,names,bpm,swing,sg,human,hs,swag,lean,master,inst,fx,arr});};
 const mark=()=>{BASE=stand();};
 function keep(){const s=stand();if(s===BASE||!S.raw.some(p=>p.some(r=>r.some(v=>v>0))))return;PREV=s;LS.set('last',s);}
 function autoSave(){const s=stand();if(!crushing&&s!==BASE&&S.raw.some(p=>p.some(r=>r.some(v=>v>0))))LS.set('last',s);}
@@ -468,9 +471,9 @@ function swingOff(s,sd){if(!hasSwing()||S.swing<=0)return 0;const p=.5+S.swing*.
 function switchPat(k){S.pats[S.cur]=S.pat;S.cur=k;S.next=null;S.pat=S.pats[k];sel.value=S.names[k];renderCells();renderPats();}
 function renderPats(){$$('#pats [data-pat]').forEach(b=>{const k=+b.dataset.pat,has=S.pats[k].some(r=>r.some(v=>v>0));b.setAttribute('aria-pressed',k===S.cur);b.classList.toggle('queued',S.next===k);b.classList.toggle('has',has);});}
 $('#pats').addEventListener('click',e=>{const b=e.target.closest('[data-pat]');if(!b)return;const k=+b.dataset.pat;if(k===S.cur){S.next=null;renderPats();return;}if(playing){S.next=k;renderPats();}else switchPat(k);});
-/* Humanize: feste Abweichung je Spur und Stelle im Takt, [Timing -1..1, Lautstärke 0..1]. Das Rad skaliert sie nur, jeder Durchgang klingt deshalb gleich */
-const HUM=INST.map((_,i)=>Array.from({length:TK},(_,t)=>{const r=festeFolge(9001+i*131+t*17);r();return[r()*2-1,r()];}));
-const humOf=(i,s)=>HUM[i][s*TK/S.res];
+/* Humanize: feste Abweichung je Spur und Stelle im Takt, [Timing -1..1, Lautstärke 0..1]. Sie hängt nur vom Wurf S.hs ab, das Rad skaliert sie. Jeder Durchgang und jeder Bounce klingt deshalb gleich */
+let HUM=null,HUMS=-1;
+function humOf(i,s){if(HUMS!==S.hs){HUMS=S.hs;HUM=INST.map((_,i)=>Array.from({length:TK},(_,t)=>{const r=festeFolge(9001+S.hs*7919+i*131+t*17);r();return[r()*2-1,r()];}));}return HUM[i][s*TK/S.res];}
 function trig(pat,step,t0,tMin,cb){const N=S.res,solo=S.inst.some(x=>x.solo);const pr=S.fx.press;if(pr.on&&pr.mode==='pump'){const bl=N/4,per=pr.rate==='1/8'&&bl%2===0?bl/2:bl;if(step%per===0){const g=G.pump.gain,dd=pr.depth*.85,L=.04+pr.shape*.25;g.setTargetAtTime(1-dd,t0,.003);g.setTargetAtTime(1,t0+.014,L);}}
   pat.forEach((row,i)=>{const v=row[step];if(v>0&&!S.inst[i].mute&&(!solo||S.inst[i].solo)){const h=S.human,[ht,hv]=humOf(i,step),t=Math.max(tMin,t0+swagSec(i)+ht*h*.014),vv=Math.max(.05,velOf(i,v)*(1-hv*h*.3));hit(i,t,vv,tonOf(i,v),v);if(cb)cb(i,t);}});}
 function sched(){const N=S.res,sd=4*60/S.bpm/N;while(nextT<ac.currentTime+.12){if(step>=N)step=0;if(step===0&&S.view==='arr'){const A=S.arr;songBar=(songBar+1)%A.bars;const k=A.cells[songBar];songPat=k<0?null:S.pats[k];mAuto(songBar,nextT+.04);uiQ.push({bar:songBar,t:nextT+.04});}else if(step===0&&S.view!=='arr'&&songBar>=0){songBar=-1;mAuto(-1,nextT+.04);}if(step===0&&S.next!==null&&S.view!=='arr'){const k=S.next,d=Math.max(0,(nextT-ac.currentTime)*1000);S.pats[S.cur]=S.pat;S.cur=k;S.next=null;S.pat=S.pats[k];setTimeout(()=>{sel.value=S.names[S.cur];renderCells();renderPats();},d);}const t0=nextT+.04+swingOff(step,sd);trig(S.view==='arr'?(songPat||[]):S.pat,step,t0,ac.currentTime,(i,t)=>uiQ.push({i,t}));

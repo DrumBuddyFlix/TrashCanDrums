@@ -1,6 +1,6 @@
 {
   "name": "trashcan-drums",
-  "version": "2.9.2",
+  "version": "2.10.0",
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8000",

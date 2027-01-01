@@ -254,7 +254,7 @@ function renderGrid(){const N=S.res,bl=beatLen(),g=$('#grid');g.style.setPropert
  ${Array.from({length:N},(_,s)=>`<button class="cell${Math.floor(s/bl)%2?' alt':''}${s&&s%bl===0?' bs':''}" data-c="${i}-${s}" aria-label="${esc(n.name)} Schritt ${s+1}"></button>`).join('')}`).join('');
  $$('#grid .knob').forEach(k=>{k.setAttribute('aria-label','Pegel '+INST[+k.dataset.b.split('.')[0].slice(1)].name);renderKnob(k);});
  renderCells();}
-function cellOff(i,s){const o=swingOff(s,1),h=((i*73+s*151)%97)/97-.5;return o+h*S.human*.35+swagSec(i)/(240/S.bpm/S.res);}
+function cellOff(i,s){const o=swingOff(s,1),h=humOf(i,s)[0]*.5;/* dieselbe Abweichung, die man hört */return o+h*S.human*.35+swagSec(i)/(240/S.bpm/S.res);}
 function renderCells(){INST.forEach((_,i)=>{const l=$('#ln'+i);if(l){const s=swagSec(i);l.textContent=Math.abs(s)>.0015?(s>0?'›':'‹'):'';l.className='ln'+(s>0?' bk':' fw');}});$$('#grid .cell').forEach(c=>{const[i,s]=c.dataset.c.split('-').map(Number),v=S.pat[i][s]||0,l=lvClass(v);c.classList.remove('a1','a2','b1','b2');if(l)c.classList.add(l);c.style.setProperty('--o',cellOff(i,s).toFixed(3));c.setAttribute('aria-pressed',v>0);c.setAttribute('aria-description',['aus','A laut','A leise','B laut','B leise'][v]);});}
 function setCell(i,s,v){if(S.pat[i][s]===v)return;S.pat[i][s]=v;
  {const r=S.raw[S.cur][i],x=s*TK/S.res,in_=r.map((_,t)=>t).filter(t=>r[t]>0&&cellOf(t,S.res)===s);if(v===0)in_.forEach(t=>r[t]=0);else r[r[x]>0||!in_.length?x:in_[0]]=v;}
@@ -468,8 +468,11 @@ function swingOff(s,sd){if(!hasSwing()||S.swing<=0)return 0;const p=.5+S.swing*.
 function switchPat(k){S.pats[S.cur]=S.pat;S.cur=k;S.next=null;S.pat=S.pats[k];sel.value=S.names[k];renderCells();renderPats();}
 function renderPats(){$$('#pats [data-pat]').forEach(b=>{const k=+b.dataset.pat,has=S.pats[k].some(r=>r.some(v=>v>0));b.setAttribute('aria-pressed',k===S.cur);b.classList.toggle('queued',S.next===k);b.classList.toggle('has',has);});}
 $('#pats').addEventListener('click',e=>{const b=e.target.closest('[data-pat]');if(!b)return;const k=+b.dataset.pat;if(k===S.cur){S.next=null;renderPats();return;}if(playing){S.next=k;renderPats();}else switchPat(k);});
+/* Humanize: feste Abweichung je Spur und Stelle im Takt, [Timing -1..1, Lautstärke 0..1]. Das Rad skaliert sie nur, jeder Durchgang klingt deshalb gleich */
+const HUM=INST.map((_,i)=>Array.from({length:TK},(_,t)=>{const r=festeFolge(9001+i*131+t*17);r();return[r()*2-1,r()];}));
+const humOf=(i,s)=>HUM[i][s*TK/S.res];
 function trig(pat,step,t0,tMin,cb){const N=S.res,solo=S.inst.some(x=>x.solo);const pr=S.fx.press;if(pr.on&&pr.mode==='pump'){const bl=N/4,per=pr.rate==='1/8'&&bl%2===0?bl/2:bl;if(step%per===0){const g=G.pump.gain,dd=pr.depth*.85,L=.04+pr.shape*.25;g.setTargetAtTime(1-dd,t0,.003);g.setTargetAtTime(1,t0+.014,L);}}
-  pat.forEach((row,i)=>{const v=row[step];if(v>0&&!S.inst[i].mute&&(!solo||S.inst[i].solo)){const h=S.human,t=Math.max(tMin,t0+swagSec(i)+(Math.random()-.5)*2*h*.014),vv=Math.max(.05,velOf(i,v)*(1-Math.random()*h*.3));hit(i,t,vv,tonOf(i,v),v);if(cb)cb(i,t);}});}
+  pat.forEach((row,i)=>{const v=row[step];if(v>0&&!S.inst[i].mute&&(!solo||S.inst[i].solo)){const h=S.human,[ht,hv]=humOf(i,step),t=Math.max(tMin,t0+swagSec(i)+ht*h*.014),vv=Math.max(.05,velOf(i,v)*(1-hv*h*.3));hit(i,t,vv,tonOf(i,v),v);if(cb)cb(i,t);}});}
 function sched(){const N=S.res,sd=4*60/S.bpm/N;while(nextT<ac.currentTime+.12){if(step>=N)step=0;if(step===0&&S.view==='arr'){const A=S.arr;songBar=(songBar+1)%A.bars;const k=A.cells[songBar];songPat=k<0?null:S.pats[k];mAuto(songBar,nextT+.04);uiQ.push({bar:songBar,t:nextT+.04});}else if(step===0&&S.view!=='arr'&&songBar>=0){songBar=-1;mAuto(-1,nextT+.04);}if(step===0&&S.next!==null&&S.view!=='arr'){const k=S.next,d=Math.max(0,(nextT-ac.currentTime)*1000);S.pats[S.cur]=S.pat;S.cur=k;S.next=null;S.pat=S.pats[k];setTimeout(()=>{sel.value=S.names[S.cur];renderCells();renderPats();},d);}const t0=nextT+.04+swingOff(step,sd);trig(S.view==='arr'?(songPat||[]):S.pat,step,t0,ac.currentTime,(i,t)=>uiQ.push({i,t}));
   uiQ.push({s:step,t:t0});nextT+=sd;step=(step+1)%N;}}
 function setHead(s){$$('#grid .cell.head').forEach(c=>c.classList.remove('head'));headS=s;if(s>=0){$$(`#grid .cell[data-c$="-${s}"]`).forEach(c=>c.classList.add('head'));}}

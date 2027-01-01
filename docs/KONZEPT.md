@@ -1,4 +1,4 @@
-# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.10.1)
+# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.11)
 
 **Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
 
@@ -22,9 +22,10 @@
 - **B-Sounds:** Bassfass Rand, Alukiste Kante, Leiter offen, Wand Deckel, Tonne High Rand, Tonne Low gedämpft, Röhren tief, Eimer Seite, Splash gestoppt, Chimes abwärts. Besen: A laut langes Fegen (Swoosh), A leise kurzes „Sch“ auf den Punkt, B laut kräftiger Klopfer mit dem Stockende, B leise derselbe als Ghost Note.
 - **Raster:** 1/8, 1/8T, 1/16 und 1/16T. Ein Rasterwechsel verliert keine Noten, das Raster ist nur die Ansicht. Beim Wechsel läuft der Beat an derselben Stelle im Takt weiter.
 - **Swing:** 0 bis 100 %, nur bei 1/8 und 1/16. 0 % ist gerade, 67 % fühlt sich triolisch an, 100 % punktiert. Der Swing richtet sich immer nach dem gewählten Raster, eine eigene Auswahl gibt es nicht. Bei 1/8T und 1/16T ist das Rad ausgegraut und gesperrt, ohne Hinweistext.
-- **Humanize und Swag klar trennen:** Humanize darf leicht wackeln, bleibt aber stabil: Wer das Rad neu anfasst und dreht, würfelt ein neues Wackeln, das Rad bestimmt die Stärke. Nach dem Loslassen ist es fixiert. Loop, Groove-Link und Bounce klingen gleich, keine Überraschungen. Swag ist ein bewusst eingesetztes Element: einzelne Spuren auswählen, Richtung geben, hindrehen. Kein Chaos-Werkzeug. Spielerischer Ansatz, aber am Ende sehr fein einstellbar. Swag wird noch einmal überarbeitet.
+- **Humanize und Swag klar trennen:** Humanize macht aus einem Trommler eine Gruppe, wie HotSpot selbst oder eine Samba-Truppe: Die Instrumente laufen leicht auseinander und jeder Schlag bekommt Mitspieler, es wird größer und bewegter. Bassfass ist der Anker, die 1 bleibt immer exakt. Bis 30 % lebendig, bis 70 % Gruppe, bis 90 % große Truppe, ganz oben stolpern alle (für Fills). Feste Funktion: Dieselbe Stellung klingt immer gleich. Idee für später: Humanize pro Takt als Spur im Arrangement. Swag ist ein bewusst eingesetztes Element: einzelne Spuren auswählen, Richtung geben, hindrehen. Kein Chaos-Werkzeug. Spielerischer Ansatz, aber am Ende sehr fein einstellbar. Swag wird noch einmal überarbeitet.
 - **Swag-Rad:** kippt markierte Spuren nach hinten und Gegenspieler nach vorn, bis ±35 ms, links gedreht umgekehrt.
 - **Effekte,** alle mit Output von −24 bis +6 dB: Zerre (Distortion, Grunge, High Gain, Soft Clip), Schrott (Bits), Filter (Hoch- und Tiefpass gleichzeitig plus semiparametrische Mitte), Echo, Halle (Room als Standard, Hall, Spring), Presse (Kompressor oder Pump). Jedes Modul hat ein Detailfenster mit Oszilloskop-Display.
+- **Live ist gleich Bounce:** Was live gebaut wird, muss im Bounce genauso ankommen, auch in Kleinigkeiten.
 - **Export:** „Arrangement bouncen“ als MP3 (320 kbit/s) oder WAV, ausklingend oder als nahtloser Loop. Für Loops WAV nehmen.
 
 ## Schrottpresse (Demo, alle 10 Minuten)

@@ -1,4 +1,4 @@
-# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.11.2)
+# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.11.3)
 
 **Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
 

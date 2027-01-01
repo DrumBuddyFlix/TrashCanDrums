@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.11.2 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.11.3 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -25,7 +25,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 | `js/press3d.js` | 3D-Schrottpresse. `update(X,t)` ist eine reine Funktion der Zeit, der Zeitplan steht in `TL` |
 | `js/crush-data.js` | vorab berechnete Blech-Simulation (erzeugt, nicht von Hand ändern) |
 | `vendor/` | three.js + fflate (Auswahl in `three-entry.js`), MP3-Encoder |
-| `manifest.webmanifest`, `sw.js` | installierbare App und Offline-Speicher. **Neue Dateien in `FILES` in `sw.js` eintragen.** Netz zuerst, daher keine Versionsnummer nötig |
+| `manifest.webmanifest`, `sw.js` | installierbare App und Offline-Speicher. **Neue Dateien in `FILES` in `sw.js` eintragen.** Netz zuerst. **Bei jeder Veröffentlichung dieselbe Version in `package.json` und viermal als `?v=` in `index.html` setzen:** Daraus kommen die Anzeige unten (`VER`) und der Hinweis „Neue Version da“ (`verCheck()`) in schon offenen Seiten |
 | `lizenzen.html`, `licenses/` | Lizenzhinweise, im Plugin unten rechts verlinkt |
 | `assets/` | fertige Bilder und App-Symbole |
 | `tools/` | Quellen: Blender-Renderings, Simulation in C, Banner, Texturen, Originalfotos |

@@ -1,4 +1,5 @@
 {
+const VER=(document.currentScript&&/[?&]v=([\d.]+)/.exec(document.currentScript.src)||[])[1]||'';/* Version aus index.html */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 /* textures: rust blotches + scratches, generated once */
 {const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -744,6 +745,14 @@ async function bootUp(){const bar=$('#bootBar'),edge=$('#bootEdge'),pct=$('#boot
 const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e);});
 async function bakeTex(name,svg){const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;if(!c.width)return;c.getContext('2d').drawImage(img,0,0);const b=await new Promise(r=>c.toBlob(r,'image/png'));if(b)document.documentElement.style.setProperty(name,`url(${URL.createObjectURL(b)})`);}
 bootUp();
+/* Neue Version: package.json online mit der laufenden Version vergleichen, beim Start, beim Zurückkommen und alle 15 Minuten. Geladen wird erst auf Knopfdruck, der Beat kommt danach zurück */
+$('#ver').textContent=VER?'Version '+VER:'';
+const verNeu=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let k=0;k<3;k++)if((x[k]||0)!==(y[k]||0))return(x[k]||0)>(y[k]||0);return false;};
+async function verCheck(){if(!VER||inClaude()||!/^http/.test(location.protocol))return;try{const r=await fetch('package.json',{cache:'no-store'});if(r.ok)$('#neuV').hidden=!verNeu(String((await r.json()).version||''),VER);}catch(e){}}
+$('#neuVB').addEventListener('click',async()=>{const b=$('#neuVB');b.disabled=true;b.textContent='Lädt …';const s=stand();autoSave();try{if(LS.get('last')===s)sessionStorage.setItem('tcd.weiter','1');}catch(e){}
+ try{await fetch('./',{cache:'reload'});}catch(e){}location.reload();});
+try{if(sessionStorage.getItem('tcd.weiter')){sessionStorage.removeItem('tcd.weiter');restore();}}catch(e){}
+verCheck();setInterval(verCheck,9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck();});
 /* Installierbare App: Offline-Speicher anmelden, sobald die Seite geladen ist */
 if('serviceWorker'in navigator&&!inClaude())addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Offline-Speicher',e)));
 }

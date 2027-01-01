@@ -844,3 +844,8 @@ body.void{background:#000!important;overflow:hidden}body.void::before{display:no
 #grid .cell{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #grid .cell.hold{animation:cellHold .4s .2s ease-in forwards}
 @keyframes cellHold{to{opacity:.15}}
+/* Versionsnummer und Hinweis auf eine neue Version */
+.ver{font:400 15px/1 'VT323',monospace;color:#a79d8c;margin:52px 12px 0 auto;padding:12px 0;white-space:nowrap}.ver+.liz{margin-left:0}
+.neuV{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:6px;background:#12100d;border:1px solid #ffe60088;box-shadow:0 6px 24px #000c;color:#ebe4d6;font-size:16px;white-space:nowrap}
+.neuV[hidden]{display:none}
+.neuV button{min-height:40px;padding:0 14px;border:0;border-radius:4px;background:#ffe600;color:#1a1500;font:600 16px/1 inherit;cursor:pointer}

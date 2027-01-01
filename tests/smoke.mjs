@@ -8,7 +8,7 @@ const pg=await b.newPage({viewport:{width:1180,height:820}});pg.on('pageerror',e
 await pg.goto(url);await pg.waitForSelector('#boot',{state:'detached',timeout:60000});ok('geladen',true);
 ok('3D-Presse bereit',await pg.evaluate(()=>!!window.Press3D&&!!window.THREE));
 ok('Offline-Speicher',await pg.evaluate(async()=>{await navigator.serviceWorker.ready;return (await(await caches.open('trashcan-v1')).keys()).length>30;}));
-ok('fünf leere Member-Plätze',(await pg.textContent('#vfd')).includes('MEMBER 1'));const vari=()=>pg.textContent('.vsel [aria-checked=true]');const vs=[];for(let k=0;k<5;k++){await pg.click('#rn10');vs.push((await vari()).trim()[0]);}ok('Vorhören reihum',vs.join('')==='12341');await pg.click('#edClose');await pg.click('#dice');
+ok('Start-Beat geladen',(await pg.textContent('#vfd'))==='SCHROTTPLATZ-SWAG'&&await pg.evaluate(()=>document.querySelectorAll('#grid .cell[aria-pressed=true]').length>20));const vari=()=>pg.textContent('.vsel [aria-checked=true]');const vs=[];for(let k=0;k<5;k++){await pg.click('#rn10');vs.push((await vari()).trim()[0]);}ok('Vorhören reihum',vs.join('')==='12341');await pg.click('#edClose');await pg.click('#dice');
 await pg.click('#play');await pg.waitForTimeout(800);ok('spielt',await pg.evaluate(()=>!!document.querySelector('#grid .cell.head')));await pg.click('#play');
 const noten=()=>pg.evaluate(()=>[...document.querySelectorAll('#grid .cell')].map(c=>c.getAttribute('aria-description')).join());const vorher=await noten();
 for(const[n,sw]of[[8,1],[12,0],[24,0],[16,1]]){await pg.click(`#resSeg [data-res="${n}"]`);ok(`Raster ${n}`,await pg.evaluate(([n,sw])=>document.querySelectorAll('#grid .cell').length===n*11&&document.querySelector('#swingBox').classList.contains('off')===!sw,[n,sw]));}

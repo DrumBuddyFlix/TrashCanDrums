@@ -839,3 +839,4 @@ body.void{background:#000!important;overflow:hidden}body.void::before{display:no
 .expbtn.klein .btn{font-size:18px!important;min-height:44px}
 @media(max-width:700px){.vsel{grid-template-columns:1fr 1fr;flex-basis:100%}.expbtn{flex-wrap:wrap}}
 .pats #grOpen{width:auto!important;min-width:0;padding:4px 14px!important;white-space:nowrap;margin-left:10px;color:#f1eadc!important}
+#grSlot{flex-wrap:wrap}#grWin .exprow .tg{min-width:44px}

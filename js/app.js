@@ -28,8 +28,8 @@ const NI=INST.length;
 const DEF={pitch:0,decay:1,drive:.2,rust:.12,pan:0,vol:.8},RNG={pitch:[-12,12],decay:[.3,2.5],drive:[0,1],rust:[0,1],pan:[-1,1],vol:[0,1]};
 const INST0=()=>INST.map(()=>({vol:.8,mute:false,solo:false,v:[null,{...DEF},{...DEF},{...DEF},{...DEF}]}));
 const CH={A:1,a:2,B:3,b:4};const leise=v=>v===2||v===4;const isB=v=>v>=3;
-/* Werks-Presets: fünf Plätze, einer je HotSpot-Mitglied. Die Codes stehen in js/grooves.js, leer = noch nicht gebaut */
-const NM=5,PK=Array.from({length:NM},(_,i)=>`HotSpot Member ${i+1} Groove`);
+/* Presets: Platz 0 ist der Start-Beat, danach je ein Platz pro HotSpot-Mitglied, alphabetisch. Die Codes stehen in js/grooves.js, leer = noch nicht gebaut. Die Platznummer steckt in jedem Groove-Link: neue Namen hinten anhängen, Titel dürfen sich ändern */
+const MEMBER=[['Andi',"Andi's Groove"],['Flix',"Flix's Groove"],['Lucas',"Lucas' Groove"],['Martin',"Martin's Groove"],['Robin',"Robin's Groove"],['Tilman',"Tili's Bounce"],['Yannic',"Yannic's Groove"]],NM=MEMBER.length,PK=['Schrottplatz-Swag',...MEMBER.map(m=>m[1])];
 const FXDEF={drive:{on:false,mode:'dist',amt:.35,tone:.7,out:0,mix:1},crush:{on:false,bits:8,mix:.5,out:0},
  filt:{on:false,hp:.15,lp:.8,res:.2,midG:0,midF:.5,midQ:.35,out:0},
  echo:{on:false,time:'1/8.',fb:.35,mix:.25,tone:.6,mod:.15,out:0},
@@ -287,12 +287,12 @@ const sel={_v:'',get value(){return this._v},set value(v){this._v=v;const d=$('#
 $('#pPrev').addEventListener('click',()=>{const i=PK.indexOf(sel.value);loadPreset(PK[(i<0?0:i-1+PK.length)%PK.length]);});
 $('#pNext').addEventListener('click',()=>{const i=PK.indexOf(sel.value);loadPreset(PK[(i+1)%PK.length]);});
 const setName=n=>{S.names[S.cur]=n;if(sel.value!==n)sel.value=n;};
-function loadPreset(k){keep();applyGroove(readGroove(grooveCode(PK.indexOf(k)+1))||{});setName(k);mark();}
+function loadPreset(k){keep();applyGroove(readGroove(grooveCode(PK.indexOf(k)))||{});setName(k);mark();}
 
 /* ---------- Grooves: sichern, teilen, laden ----------
    Ein Groove ist ein Pattern samt Raster, Tempo, Feel, Klangeinstellungen und Effekten. Gespeichert wird nur, was vom Grundzustand abweicht, als kurzer Code (JSON in Base64). Derselbe Code steckt im Link, im Gerätespeicher und in js/grooves.js */
 const LS={get(k){try{return localStorage.getItem('tcd.'+k);}catch(e){return null;}},set(k,v){try{if(v===null)localStorage.removeItem('tcd.'+k);else localStorage.setItem('tcd.'+k,v);return true;}catch(e){return false;}}};
-const grooveCode=m=>LS.get('g'+m)||(window.TC_GROOVES||[])[m-1]||'';
+const grooveCode=m=>m>0&&LS.get('g'+m)||(window.TC_GROOVES||[])[m]||'';
 const ZCH='.AaBb',num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
 const diff=(o,d)=>{const r={};Object.keys(d).forEach(k=>{if(o[k]!==d[k])r[k]=o[k];});return Object.keys(r).length?r:null;};
 function makeGroove(m){const o={v:1,m,r:S.res,t:S.bpm,w:S.swing,g:S.sg,h:S.human,s:S.swag,p:S.pat.map(r=>r.map(v=>ZCH[v]).join(''))},i={},f={};
@@ -303,7 +303,7 @@ function makeGroove(m){const o={v:1,m,r:S.res,t:S.bpm,w:S.swing,g:S.sg,h:S.human
  return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 /* Liest einen Code. Links kommen von außen: nur bekannte Werte in erlaubten Grenzen übernehmen, sonst null */
 function readGroove(c){if(!c)return null;try{const o=JSON.parse(atob(c.replace(/-/g,'+').replace(/_/g,'/')));if(!o||o.v!==1||![8,12,16,24].includes(o.r)||!Array.isArray(o.p))return null;
- const q={m:Math.round(num(o.m,1,NM,1)),r:o.r,t:num(o.t,60,200,96),w:num(o.w,0,1,0),g:o.g===8?8:16,h:num(o.h,0,1,.15),s:num(o.s,-1,1,0),p:INST.map((_,i)=>String(o.p[i]||'').slice(0,o.r).padEnd(o.r,'.'))};
+ const q={m:Math.round(num(o.m,0,NM,1)),r:o.r,t:num(o.t,60,200,96),w:num(o.w,0,1,0),g:o.g===8?8:16,h:num(o.h,0,1,.15),s:num(o.s,-1,1,0),p:INST.map((_,i)=>String(o.p[i]||'').slice(0,o.r).padEnd(o.r,'.'))};
  q.l=LEAN0.map((d,i)=>o.l&&[-1,0,1].includes(o.l[i])?o.l[i]:d);
  q.i=INST0();q.i.forEach((n,i)=>{const e=o.i&&o.i[i];if(!e)return;n.vol=num(e.vol,0,1,.8);n.mute=!!e.mute;for(let w=1;w<5;w++)if(e[w])Object.keys(DEF).forEach(k=>{n.v[w][k]=num(e[w][k],...RNG[k],DEF[k]);});});
  q.f=JSON.parse(JSON.stringify(FXDEF));Object.keys(FXDEF).forEach(k=>{const e=o.f&&o.f[k],z=q.f[k],W=WIN[k],M=MODES[k];if(!e)return;if('on'in e)z.on=!!e.on;W.k.forEach(a=>{z[a[0]]=num(e[a[0]],a[2],a[3],z[a[0]]);});if(M&&M.opts.some(x=>x[0]===e[M.key]))z[M.key]=e[M.key];(W.sel||[]).forEach(([key,,op])=>{if(op.includes(e[key]))z[key]=e[key];});});
@@ -319,26 +319,27 @@ function autoSave(){const s=stand();if(!crushing&&s!==BASE&&S.raw.some(p=>p.some
 setInterval(autoSave,4000);addEventListener('pagehide',autoSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave();});
 function restore(){if(!PREV)return false;let d;try{d=JSON.parse(PREV);}catch(e){return false;}if(playing)stop();keep();S=Object.assign(fresh(),d);S.pats=S.raw.map(r=>fromRaw(r,S.res));S.pat=S.pats[S.cur];initAll();mark();return true;}
 /* Fenster „Groove sichern“ */
+$('#grSlot').innerHTML=MEMBER.map(([n],i)=>`<button role="radio" data-m="${i+1}" aria-checked="false">${esc(n)}</button>`).join('');
 let grM=1;const grMsg=t=>{$('#grMsg').textContent=t;};
 const grHas=()=>S.pat.some(r=>r.some(v=>v>0));
 function grRender(){$$('#grSlot button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.m===grM));$('#grReset').disabled=!LS.get('g'+grM);$('#grBack').disabled=!PREV;const leer=!grHas();['#grSave','#grShare','#grCopy'].forEach(k=>{$(k).disabled=leer;});}
-const grInfo=()=>grMsg(grHas()?`Pattern ${'ABCD'[S.cur]} · ${S.bpm} BPM wird Member ${grM}`:'Das Pattern ist noch leer. Bau erst einen Groove.');
+const grInfo=()=>grMsg(grHas()?`Pattern ${'ABCD'[S.cur]} · ${S.bpm} BPM wird ${PK[grM]}`:'Das Pattern ist noch leer. Bau erst einen Groove.');
 const grLink=()=>location.href.split('#')[0]+'#g='+makeGroove(grM);
-function grOpen(){const k=PK.indexOf(S.names[S.cur]);if(k>=0)grM=k+1;$('#grIn').value='';$('#grShare').hidden=!navigator.share;grRender();grInfo();$('#grWin').hidden=false;$('#grClose').focus({preventScroll:true});}
+function grOpen(){const k=PK.indexOf(S.names[S.cur]);if(k>0)grM=k;$('#grIn').value='';$('#grShare').hidden=!navigator.share;grRender();grInfo();$('#grWin').hidden=false;$('#grClose').focus({preventScroll:true});}
 function grClose(){$('#grWin').hidden=true;$('#grOpen').focus({preventScroll:true});}
-function openCode(txt){const s=String(txt).replace(/\s+/g,''),m=s.match(/[#&]g=([\w-]+)/)||s.match(/^([\w-]{20,})$/),q=m&&readGroove(m[1]);if(!q)return 0;keep();applyGroove(q);setName(PK[q.m-1]);mark();return q.m;}
+function openCode(txt){const s=String(txt).replace(/\s+/g,''),m=s.match(/[#&]g=([\w-]+)/)||s.match(/^([\w-]{20,})$/),q=m&&readGroove(m[1]);if(!q)return 0;keep();applyGroove(q);setName(PK[q.m]);mark();return q.m+1;}
 $('#grOpen').addEventListener('click',grOpen);$('#grClose').addEventListener('click',grClose);
 $('#grSlot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){grM=+b.dataset.m;grRender();grInfo();}});
-$('#grSave').addEventListener('click',()=>{if(!LS.set('g'+grM,makeGroove(grM))){grMsg('Dieses Gerät lässt das Speichern nicht zu. Nimm den Link.');return;}setName(PK[grM-1]);mark();grRender();grMsg(`Gespeichert als Member ${grM}, nur auf diesem Gerät.`);});
+$('#grSave').addEventListener('click',()=>{if(!LS.set('g'+grM,makeGroove(grM))){grMsg('Dieses Gerät lässt das Speichern nicht zu. Nimm den Link.');return;}setName(PK[grM]);mark();grRender();grMsg(`Gespeichert als ${PK[grM]}, nur auf diesem Gerät.`);});
 $('#grCopy').addEventListener('click',async()=>{const l=grLink();try{await navigator.clipboard.writeText(l);grMsg('Link kopiert. Jetzt in eine Nachricht einfügen.');}catch(e){const f=$('#grIn');f.value=l;f.focus();f.select();grMsg('Link steht im Feld unten. Dort markieren und kopieren.');}});
-$('#grShare').addEventListener('click',async()=>{try{await navigator.share({title:PK[grM-1],url:grLink()});grMsg('Link geteilt.');}catch(e){if(!e||e.name!=='AbortError')grMsg('Teilen geht hier nicht. Nimm „Link kopieren“.');}});
-$('#grLoad').addEventListener('click',()=>{const m=openCode($('#grIn').value);if(m){grM=m;$('#grIn').value='';grRender();grMsg(`Groove von Member ${m} geladen, in Pattern ${'ABCD'[S.cur]}.`);}else grMsg('Das ist kein vollständiger Groove-Link.');});
-$('#grReset').addEventListener('click',()=>{LS.set('g'+grM,null);grRender();grMsg(`Eigene Fassung gelöscht. Platz ${grM} spielt wieder den mitgelieferten Groove.`);});
+$('#grShare').addEventListener('click',async()=>{try{await navigator.share({title:PK[grM],url:grLink()});grMsg('Link geteilt.');}catch(e){if(!e||e.name!=='AbortError')grMsg('Teilen geht hier nicht. Nimm „Link kopieren“.');}});
+$('#grLoad').addEventListener('click',()=>{const m=openCode($('#grIn').value);if(m){if(m>1)grM=m-1;$('#grIn').value='';grRender();grMsg(`${PK[m-1]} geladen, in Pattern ${'ABCD'[S.cur]}.`);}else grMsg('Das ist kein vollständiger Groove-Link.');});
+$('#grReset').addEventListener('click',()=>{LS.set('g'+grM,null);grRender();grMsg(`Eigene Fassung gelöscht. ${PK[grM]} ist wieder wie mitgeliefert.`);});
 $('#grBack').addEventListener('click',()=>{const ok=restore();grRender();grMsg(ok?'Letzter Stand ist wieder da.':'Da ließ sich nichts zurückholen.');});
 $('#grWin').addEventListener('click',e=>{if(e.target.id==='grWin')grClose();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#grWin').hidden)grClose();});
-/* Start: Platz 1, oder der Groove aus dem Link */
-function startGroove(){BASE=stand();applyGroove(readGroove(grooveCode(1))||{});setName(PK[0]);mark();fromHash();}
+/* Start: Start-Beat, oder der Groove aus dem Link */
+function startGroove(){BASE=stand();applyGroove(readGroove(grooveCode(0))||{});setName(PK[0]);mark();fromHash();}
 function fromHash(){if(!/^#g=/.test(location.hash))return;openCode(location.hash);history.replaceState(null,'',location.href.split('#')[0]);}
 addEventListener('hashchange',fromHash);
 $('#clear').addEventListener('click',()=>{keep();setPat(S.pat.map(r=>r.map(()=>0)));renderPats();renderCells();setName('');});

@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.9 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.9.1 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -21,7 +21,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 | `css/fonts.css`, `assets/fonts/` | Schriften, mitgeliefert. Nichts wird von fremden Servern geladen, das soll so bleiben |
 | `js/art.js` | Liste der gerenderten Bauteile, setzt sie als CSS-Variablen `--name` und als `TC_ART` |
 | `js/app.js` | Klang, Sequencer, Effekte, Arrangement, Export, Ladebildschirm, Demo-Ablauf |
-| `js/grooves.js` | die fünf mitgelieferten Grooves als Codes, leer = noch nicht gebaut |
+| `js/grooves.js` | Start-Beat und je ein Groove pro Bandmitglied als Codes, leer = noch nicht gebaut |
 | `js/press3d.js` | 3D-Schrottpresse. `update(X,t)` ist eine reine Funktion der Zeit, der Zeitplan steht in `TL` |
 | `js/crush-data.js` | vorab berechnete Blech-Simulation (erzeugt, nicht von Hand ändern) |
 | `vendor/` | three.js + fflate (Auswahl in `three-entry.js`), MP3-Encoder |
@@ -41,7 +41,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 - **Filterfahrt (Spur „Sweep“):** Hochpass `G.mH` (zwei Stufen) vor dem Master-Filter, Wert je Takt 0 = aus, 1 = High→Low (10 kHz bis ganz offen), 2 = Low→High. `sweepAuto()` fährt 48 kleine Schritte je Takt statt einer Rampe (Safari-NaN).
 - **Kaputter Loop in der Presse:** `ghostStart()` spielt den zuletzt offenen Loop (Pattern oder Arrangement) 8 s lang leise im Hintergrund (Pegel `.15`), verzerrt, mit Aussetzern, langsamer und tiefer werdend. Danach stellt `rebuildGraph()` den normalen Klangweg wieder her.
 - **Vorhören:** Klick auf den Spurnamen spielt reihum Variante 1 bis 4 und öffnet deren Regler (`nextVar()`). Nach 5 s Pause oder einem anderen Instrument wieder ab 1.
-- **Grooves:** `makeGroove(m)` macht aus dem aktiven Pattern samt Raster, Tempo, Feel, Klang und Effekten einen kurzen Code, `readGroove()` liest und prüft ihn (kommt von außen, daher nur bekannte Werte in Grenzen), `applyGroove()` setzt ihn. Derselbe Code steckt im Link (`#g=…`), im Gerätespeicher (`tcd.g1` bis `tcd.g5`, hat Vorrang) und in `js/grooves.js`. **Schickt der Nutzer einen Groove-Link: den Teil hinter `#g=` in `js/grooves.js` auf den Platz eintragen, der im Code unter `m` steht, sonst nichts ändern.** Format `v:1` nie brechen, alte Links müssen lesbar bleiben.
+- **Grooves:** `makeGroove(m)` macht aus dem aktiven Pattern samt Raster, Tempo, Feel, Klang und Effekten einen kurzen Code, `readGroove()` liest und prüft ihn (kommt von außen, daher nur bekannte Werte in Grenzen), `applyGroove()` setzt ihn. Derselbe Code steckt im Link (`#g=…`), im Gerätespeicher (`tcd.g1` bis `tcd.g7`, hat Vorrang, nicht für den Start-Beat) und in `js/grooves.js`. **Schickt der Nutzer einen Groove-Link: den Teil hinter `#g=` in `js/grooves.js` auf den Platz eintragen, der im Code unter `m` steht, sonst nichts ändern.** Format `v:1` nie brechen, alte Links müssen lesbar bleiben.
 - **Letzter Stand:** `autoSave()`/`keep()` legen den selbst gebauten Gesamtzustand unter `tcd.last` ab, `restore()` holt ihn zurück. Vor allem, was Gebautes überschreibt, `keep()` aufrufen, danach `mark()`.
 - **Export:** `exRender()` tauscht die globalen Audio-Variablen kurz gegen einen OfflineAudioContext und stellt sie danach wieder her. Das muss synchron bleiben.
 
@@ -73,7 +73,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 3. GitHub-Repo und GitHub Pages. Bandfotos und Logo sind freigegeben. `sw.js` in echtem Safari und auf dem iPad testen: Der eingebaute Browser der Claude-App blockt Service Worker, geprüft ist bisher nur die Logik. Danach Export über das Teilen-Menü in der installierten iPad-App testen
 4. CSS entrümpeln
 5. JUCE-Projekt: VST3, AU, Standalone. Oberfläche über WebView, Klang neu in C++
-6. Fünf Grooves der HotSpot-Mitglieder (bauen die Mitglieder, kommen als Link), danach die Platzhalter-Namen in `PK` durch die Namen ersetzen, sobald der Nutzer sie freigibt
+6. Sieben Grooves der HotSpot-Mitglieder (bauen die Mitglieder, kommen als Link), dann den Titel in `MEMBER` anpassen. Wunsch: Alliteration oder Anspielung auf einen Songtitel, wie „Tili's Bounce“ nach „Billie's Bounce“
 7. Noch nicht entschieden: mehrere Patterns im selben Takt, weitere Master-Effekte (Tape-Stop, Stotter)
 
 ## Rechte

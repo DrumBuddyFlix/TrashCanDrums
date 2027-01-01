@@ -42,7 +42,7 @@ const TK=48,cellOf=(t,N)=>Math.min(N-1,Math.ceil(t*N/TK-.5));
 const toRaw=(pat,N)=>pat.map(row=>{const r=Array(TK).fill(0);row.forEach((v,s)=>{if(v>0)r[s*TK/N]=v;});return r;});
 const fromRaw=(raw,N)=>raw.map(r=>{const o=Array(N).fill(0);r.forEach((v,t)=>{if(v>0&&t*N%TK===0)o[t*N/TK]=v;});r.forEach((v,t)=>{if(v>0){const s=cellOf(t,N);o[s]=o[s]||v;}});return o;});
 const ARR0=()=>({bars:8,cells:Array(16).fill(-1),
- pre:[],mfx:{filt:{f:.35,res:.35,on:Array(16).fill(0)},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:Array(16).fill(0)},hall:{amt:.5,on:Array(16).fill(0)}}});
+ pre:[],mfx:{filt:{f:.35,res:.35,on:Array(16).fill(0)},sweep:{dir:1,on:Array(16).fill(0)},drive:{amt:.5,out:0,on:Array(16).fill(0)},echo:{amt:.45,fb:.5,on:Array(16).fill(0)},hall:{amt:.5,on:Array(16).fill(0)}}});
 const fresh=()=>{const s={inst:INST0(),res:16,view:'seq',arr:ARR0(),pats:[0,1,2,3].map(()=>parse(['.'.repeat(16)])),cur:0,next:null,bpm:96,swing:0,human:.15,swag:0,lean:[...LEAN0],master:.8,fx:JSON.parse(JSON.stringify(FXDEF))};
  s.pat=s.pats[0];s.names=[PK[0],'','',''];/* Preset je Pattern, leer = eigenes */s.raw=s.pats.map(p=>toRaw(p,s.res));return s;};
 let S=fresh();
@@ -149,11 +149,14 @@ function applyInst(i){if(!ac)return;const n=ins[i],t=ac.currentTime;n.g.gain.set
 const P={hp:v=>20*Math.pow(100,v),lp:v=>300*Math.pow(200/3,v),res:f=>.6+f.res*9,midF:v=>150*Math.pow(60,v),midQ:v=>.3*Math.pow(30,v),
  thr:v=>-2-v*40,ratio:v=>1.5+v*18,att:v=>.0005+v*.08,rel:v=>.03+v*.6,make:v=>1+v*2,eTone:v=>800*Math.pow(20,v),damp:v=>1500*Math.pow(12,1-v)};
 let irT=0;
+/* Zerre ohne Lautstärkesprung: eingebauter Ausgleich in dB je Art und Drive, nachgemessen als gehörrichtige Lautheit am Master. arr ist die Zerre im Arrangement. Nach jeder Änderung an driveFn oder den Vorpegeln neu messen */
+const ZK_A=[0,.05,.15,.35,.6,1],ZK={dist:[-1.9,-7.7,-8.2,-6.4,-4.2,-1.5],grunge:[-2.3,-5.3,-5.8,-4,-1.7,0],high:[-3.4,-4.2,-5,-5.6,-6,-6.2],soft:[-3.7,-4.8,-6.5,-8.1,-8.5,-8.2],arr:[0,-.5,-1.5,-.3,0,0]};
+const zk=(m,a)=>Math.pow(10,kurve(ZK_A.map((x,k)=>[x,ZK[m][k]]),a)/20);
 function applyFx(){if(!ac)return;const f=S.fx,t=ac.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.015),dbg=m=>Math.pow(10,(m.out||0)/20);
  const d=f.drive,a=d.amt;
  if(d.on){const m=d.mode,pre={dist:1+a*9,grunge:1+a*14,high:3+a*40,soft:1+a*3}[m],comp={dist:1/(1+a*4),grunge:1/(1+a*5),high:.3,soft:1/(1+a*.8)}[m];
   G.dSh.curve=driveCurve(m,a);set(G.dPre.frequency,m==='high'?180:10);set(G.dIn.gain,pre);
-  set(G.dTone.frequency,(m==='high'?600*Math.pow(12,d.tone):900*Math.pow(20,d.tone)));set(G.dOut.gain,comp*1.14);set(G.dWet.gain,d.mix*dbg(d));set(G.dDry.gain,(1-d.mix)*dbg(d));}
+  set(G.dTone.frequency,(m==='high'?600*Math.pow(12,d.tone):900*Math.pow(20,d.tone)));set(G.dOut.gain,comp*1.14*zk(m,a));set(G.dWet.gain,d.mix*dbg(d));set(G.dDry.gain,(1-d.mix)*dbg(d));}
  else{set(G.dWet.gain,0);set(G.dDry.gain,1);}
  G.cSh.curve=stairs(f.crush.bits);set(G.cWet.gain,f.crush.on?f.crush.mix*dbg(f.crush):0);set(G.cDry.gain,f.crush.on?(1-f.crush.mix)*dbg(f.crush):1);
  const fl=f.filt;
@@ -342,7 +345,7 @@ const mark=()=>{BASE=stand();};
 function keep(){const s=stand();if(s===BASE||!S.raw.some(p=>p.some(r=>r.some(v=>v>0))))return;PREV=s;LS.set('last',s);}
 function autoSave(){const s=stand();if(!crushing&&s!==BASE&&S.raw.some(p=>p.some(r=>r.some(v=>v>0))))LS.set('last',s);}
 setInterval(autoSave,4000);addEventListener('pagehide',autoSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave();});
-function restore(){if(!PREV)return false;let d;try{d=JSON.parse(PREV);}catch(e){return false;}if(playing)stop();keep();S=Object.assign(fresh(),d);S.pats=S.raw.map(r=>fromRaw(r,S.res));S.pat=S.pats[S.cur];initAll();mark();return true;}
+function restore(){if(!PREV)return false;let d;try{d=JSON.parse(PREV);}catch(e){return false;}if(playing)stop();keep();S=Object.assign(fresh(),d);if(!Number.isFinite(S.arr.mfx.drive.out))S.arr.mfx.drive.out=0;/* Stand vor 2.11.1 */S.pats=S.raw.map(r=>fromRaw(r,S.res));S.pat=S.pats[S.cur];initAll();mark();return true;}
 /* Fenster „Groove sichern“ */
 $('#grSlot').innerHTML=MEMBER.map(([n],i)=>`<button role="radio" data-m="${i+1}" aria-checked="false">${esc(n)}</button>`).join('');
 let grM=1;const grMsg=t=>{$('#grMsg').textContent=t;};
@@ -595,10 +598,10 @@ $('#reopen').addEventListener('click',async()=>{if(window.Press3D&&Press3D.cur&&
 let songBar=-1,songPat=null;
 const LANES=[{k:'filt',n:'Filter',kn:[['f','Freq',0,1,.35,.01,'lpf'],['res','Reso',0,1,.35,.01,'pct']]},
  {k:'sweep',n:'Sweep',kn:[]},
- {k:'drive',n:'Zerre',kn:[['amt','Drive',0,1,.5,.01,'pct']]},
+ {k:'drive',n:'Zerre',kn:[['amt','Drive',0,1,.5,.01,'pct'],['out','Output',-24,6,0,.5,'db']]},
  {k:'echo',n:'Echo',kn:[['amt','Menge',0,1,.45,.01,'pct'],['fb','Feedb.',0,.9,.5,.01,'pct']]},
  {k:'hall',n:'Halle',kn:[['amt','Menge',0,1,.5,.01,'pct']]}];
-function mParams(){if(!ac||!G.mDsh)return;const m=S.arr.mfx,t=ac.currentTime;G.mDsh.curve=driveCurve('grunge',m.drive.amt);G.mDin.gain.setTargetAtTime(1+m.drive.amt*8,t,.02);G.mDo.gain.setTargetAtTime(1/(1+m.drive.amt*3.2),t,.02);
+function mParams(){if(!ac||!G.mDsh)return;const m=S.arr.mfx,t=ac.currentTime;G.mDsh.curve=driveCurve('grunge',m.drive.amt);G.mDin.gain.setTargetAtTime(1+m.drive.amt*8,t,.02);G.mDo.gain.setTargetAtTime(zk('arr',m.drive.amt)*Math.pow(10,(m.drive.out||0)/20)/(1+m.drive.amt*3.2),t,.02);
  G.mFb.gain.setTargetAtTime(m.echo.fb*.85,t,.02);G.mDel.delayTime.setTargetAtTime(.75*60/S.bpm,t,.05);}
 /* Filterfahrt: Hochpass, der in genau einem Takt von 10 kHz ganz aufmacht (1, High-Low) oder zudreht (2, Low-High). In kleinen Schritten statt per Rampe, siehe Safari-Hinweis in CLAUDE.md */
 let swT0=0;const SWN=48,swF=(d,u)=>20*Math.pow(500,d===1?1-u:u);

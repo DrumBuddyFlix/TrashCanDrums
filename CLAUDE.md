@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.10 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.10.1 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 

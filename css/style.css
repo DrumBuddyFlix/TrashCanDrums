@@ -840,3 +840,7 @@ body.void{background:#000!important;overflow:hidden}body.void::before{display:no
 @media(max-width:700px){.vsel{grid-template-columns:1fr 1fr;flex-basis:100%}.expbtn{flex-wrap:wrap}}
 .pats #grOpen{width:auto!important;min-width:0;padding:4px 14px!important;white-space:nowrap;margin-left:10px;color:#f1eadc!important}
 #grSlot{flex-wrap:wrap}#grWin .exprow .tg{min-width:44px}
+/* Schritte: senkrecht rollt die Seite, waagrecht wird gewischt. Beim Halten verblasst der Schlag, bis er weg ist (Dauer wie HOLD in app.js) */
+#grid .cell{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#grid .cell.hold{animation:cellHold .4s .2s ease-in forwards}
+@keyframes cellHold{to{opacity:.15}}

@@ -1,4 +1,4 @@
-# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.11.1)
+# TrashCan Drums – Konzept (Stand 01.01.2027, Prototyp 2.11.2)
 
 **Was:** Drum-Sampler für Studios und Produzent*innen. Erwachsen, industriell, dunkel; nicht verspielt, kein Comic. Klänge später aus Original-Samples der HotSpot-Schrottinstrumente. Eigene Samples hineinziehen ist **nicht** geplant.
 
@@ -8,7 +8,7 @@
 1. **Ladebildschirm:** HotSpot-Logo als graue Gravur auf Riffelblech, füllt sich mit dem Ladefortschritt von links nach rechts gelb.
 2. **Banner:** Fotocollage in Graustufen, nur Gelb bleibt farbig. Titel schräg aufgesprüht, unten rechts „powered by“ und HotSpot-Aufkleber.
 3. **Transport:** Play als große gelbe Signalleuchte (glimmt aus, springt flackernd an, pulsiert im Tempo; Dreieck und Quadrat sind ins Glas eingegossen), Tempo, Master, Muster-Anzeige wie an der Supermarktkasse, Würfeln, Leeren. Rechts das Stoppschild mit Bauhelm (Schirm nach vorn): stoppt den Beat mit Metall-Gong, ein HotSpot-Insider-Gag.
-4. **Step Sequencer:** Pattern A–D (Wechsel am Taktende). 11 Spuren: Bassfass, Alukiste, Leiter, Wand, Tonne High, Tonne Low, Röhren, Eimer, Splash, Chimes, Besen. Zweifarbiges Display, darunter Raster, Swing, Humanize, Swag immer in einer Zeile. Effekt-Bank nur auf dieser Seite.
+4. **Step Sequencer:** Pattern A–D (Wechsel am Taktende). 11 Spuren: Bassfass, Alukiste, Leiter, Wand, Tonne High, Tonne Low, Röhren, Eimer, Splash, Chimes, Besen. Antippen schaltet durch die vier Varianten und wieder aus, Halten (0,6 s) löscht den Schlag sofort, waagrecht wischen füllt ein Instrument, senkrecht wird nichts gesetzt. Zweifarbiges Display, darunter Raster, Swing, Humanize, Swag immer in einer Zeile. Effekt-Bank nur auf dieser Seite.
 5. **Arrangement:** 4, 8, 12 oder 16 Takte per Schnellwahl, dazu vorn und hinten taktweise mit + und − erweiterbar, 1 bis 64 Takte. Der Rahmen bleibt fest, die Takte werden schmaler: Das ganze Arrangement ist immer auf einen Blick zu sehen. Pro Takt ein Pattern. Master-Kette (Filter, Sweep, Zerre, Echo, Halle) pro Takt schaltbar. Sweep ist eine Filterfahrt über genau einen Takt: High→Low macht von 10 kHz ganz auf, Low→High dreht zu. Export Audio.
 6. **Demo-Uhr** ganz unten, ragt in den Block darüber.
 

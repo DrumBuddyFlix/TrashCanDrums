@@ -285,14 +285,26 @@ function renderGrid(){const N=S.res,bl=beatLen(),g=$('#grid');g.style.setPropert
  renderCells();}
 function cellOff(i,s){const o=swingOff(s,1),h=humT(i,s);/* dieselbe Abweichung, die man hört */return o+(h+swagSec(i))/(240/S.bpm/S.res);}
 function renderCells(){INST.forEach((_,i)=>{const l=$('#ln'+i);if(l){const s=swagSec(i);l.textContent=Math.abs(s)>.0015?(s>0?'›':'‹'):'';l.className='ln'+(s>0?' bk':' fw');}});$$('#grid .cell').forEach(c=>{const[i,s]=c.dataset.c.split('-').map(Number),v=S.pat[i][s]||0,l=lvClass(v);c.classList.remove('a1','a2','b1','b2');if(l)c.classList.add(l);c.style.setProperty('--o',cellOff(i,s).toFixed(3));c.setAttribute('aria-pressed',v>0);c.setAttribute('aria-description',['aus','A laut','A leise','B laut','B leise'][v]);});}
-function setCell(i,s,v){if(S.pat[i][s]===v)return;S.pat[i][s]=v;
+function setCell(i,s,v,still){if(S.pat[i][s]===v)return;S.pat[i][s]=v;
  {const r=S.raw[S.cur][i],x=s*TK/S.res,in_=r.map((_,t)=>t).filter(t=>r[t]>0&&cellOf(t,S.res)===s);if(v===0)in_.forEach(t=>r[t]=0);else r[r[x]>0||!in_.length?x:in_[0]]=v;}
- renderPats();renderCells();setName('');if(v>0&&!playing)hit(i,null,velOf(i,v),tonOf(i,v),v);}
+ renderPats();renderCells();setName('');if(v>0&&!playing&&!still)hit(i,null,velOf(i,v),tonOf(i,v),v);}
 const cyc=v=>(v+1)%5;
-const paint=new Set();/* Finger, die gerade malen */
-document.addEventListener('pointerdown',e=>{const c=e.target.closest('#grid .cell');if(!c)return;e.preventDefault();const[i,s]=c.dataset.c.split('-').map(Number);const v=S.pat[i][s];if(v===0){paint.add(e.pointerId);setCell(i,s,1);}else setCell(i,s,cyc(v));});
-document.addEventListener('pointermove',e=>{if(!paint.has(e.pointerId))return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('#grid .cell');if(!c)return;const[i,s]=c.dataset.c.split('-').map(Number);if(S.pat[i][s]===0)setCell(i,s,1);});
-dragEnd(e=>paint.delete(e.pointerId));
+/* Schritte setzen: Antippen schaltet weiter, waagrecht wischen füllt leere Schritte nur in der angefassten Spur, senkrecht setzt nichts (am Touchscreen rollt die Seite), HOLD ms auf einem Schlag bleiben löscht ihn.
+   Gesetzt wird beim Loslassen, damit weder Rollen noch Halten vorher etwas verstellt. Nur die Maus setzt leere Schritte sofort */
+const HOLD=600,paint=new Map();/* je Finger: Spur i, Schritt s, Art '' (offen), 'x' (wischt), 'fertig' */
+const pEnd=p=>{clearTimeout(p.timer);p.c.classList.remove('hold');};
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#grid .cell');if(!c||e.button>0)return;e.preventDefault();if(c.hasPointerCapture(e.pointerId))c.releasePointerCapture(e.pointerId);
+ const[i,s]=c.dataset.c.split('-').map(Number),v=S.pat[i][s],p={c,i,s,x:e.clientX,y:e.clientY,art:'',pat:S.pat,da:false};paint.set(e.pointerId,p);
+ if(v>0){c.classList.add('hold');p.timer=setTimeout(()=>{pEnd(p);p.art='fertig';if(S.pat===p.pat)setCell(i,s,0);},HOLD);}
+ else if(e.pointerType==='mouse'){setCell(i,s,1);p.da=true;}});
+document.addEventListener('pointermove',e=>{const p=paint.get(e.pointerId);if(!p||p.art==='fertig')return;if(S.pat!==p.pat){pEnd(p);p.art='fertig';return;}
+ if(!p.art){const dx=Math.abs(e.clientX-p.x),dy=Math.abs(e.clientY-p.y);if(Math.max(dx,dy)<10)return;pEnd(p);if(dy>=dx){p.art='fertig';return;}p.art='x';if(!S.pat[p.i][p.s])setCell(p.i,p.s,1);}
+ /* nur die Spur zählt, in der der Finger angefangen hat. Übersprungene Schritte bei schnellem Wischen werden mit gefüllt, es klingt aber nur der letzte */
+ let z=p.s;for(let s=0;s<S.res;s++){const r=$(`#grid [data-c="${p.i}-${s}"]`).getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right)z=s;}
+ const d=Math.sign(z-p.s);while(p.s!==z){p.s+=d;if(!S.pat[p.i][p.s])setCell(p.i,p.s,1,p.s!==z);}});
+document.addEventListener('pointerup',e=>{const p=paint.get(e.pointerId);if(!p)return;pEnd(p);paint.delete(e.pointerId);if(!p.art&&!p.da&&S.pat===p.pat)setCell(p.i,p.s,cyc(S.pat[p.i][p.s]));});
+document.addEventListener('pointercancel',e=>{const p=paint.get(e.pointerId);if(p){pEnd(p);paint.delete(e.pointerId);}});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#grid .cell'))e.preventDefault();});
 document.addEventListener('click',e=>{const c=e.target.closest('#grid .cell');if(c&&e.detail===0){const[i,s]=c.dataset.c.split('-').map(Number);setCell(i,s,cyc(S.pat[i][s]));}
  const r=e.target.closest('[data-hit]');if(r){const i=+r.dataset.hit,w=nextVar(i);strike(i,w);openEditor(i,w);}
  const m=e.target.closest('[data-mute]');if(m){const i=+m.dataset.mute;S.inst[i].mute=!S.inst[i].mute;m.setAttribute('aria-pressed',S.inst[i].mute);}

@@ -1,6 +1,6 @@
 # TrashCan Drums – Übergabe an Claude Code
 
-Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.11.1 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
+Drum-Maschine im Schrottplatz-Look, „powered by HotSpot“ (Band des Nutzers). Dies ist der Web-Prototyp, Stand 2.11.2 (01.01.2027). Ziel: VST3/AU/Standalone, später AAX und iOS. **Alles zu Aufbau, Look und Entscheidungen steht in `docs/KONZEPT.md`. Vor Änderungen lesen.**
 
 Antworte dem Nutzer auf Deutsch, knapp und ohne Fachjargon. Schlagzeug ja, Entwicklung nein.
 
@@ -51,6 +51,7 @@ Kein Build-Schritt: einfaches HTML, CSS und JavaScript. GitHub Pages kann den Or
 ## Stolperfallen (alle schon passiert)
 - **AudioContext nie vor der ersten Berührung anlegen**, sonst bleiben iPhone und iPad stumm. Darüber wacht `touched` in `audio()`: Läuft die Demo-Uhr ohne Berührung ab, presst die Presse stumm.
 - **Ziehen immer je Finger verfolgen** (`kd`, `paint`, `ads` nach `pointerId`) und auch `pointercancel` behandeln, dafür gibt es `dragEnd()`.
+- **Schritte im Raster:** Wischen füllt nur waagrecht in der angefassten Spur, senkrecht setzt nie etwas (Touch: Seite rollt, `touch-action:pan-y`). Schlag 0,6 s halten (`HOLD`) löscht ihn. Gesetzt wird beim Loslassen, nur die Maus setzt leere Schritte sofort. `pointercancel` darf nichts setzen.
 - **Safari liefert vereinzelt ungültige Audiowerte (NaN).** In Rückkopplungen (Echo), Hall und Kompressor bleiben sie hängen, dann ist alles stumm. Deshalb gehen Pressengeräusche und Gong (`fx`) direkt zum Ausgang, und `healAudio()` baut den Klangweg bei Bedarf neu auf. Filterfrequenzen in Geräuschen nicht per Rampe fahren.
 - **Immer auch in Safari testen.** Die 3D-Presse stürzte dort einmal beim Start ab, und die alte 2D-Presse sprang unbemerkt ein. Der Grund steht seitdem klein in der Meldung „Verschrottet“ und in `Press3D.error`.
 - `position:fixed` funktioniert nicht innerhalb von `.stage` (hat `perspective`). Fenster gehören außerhalb.
